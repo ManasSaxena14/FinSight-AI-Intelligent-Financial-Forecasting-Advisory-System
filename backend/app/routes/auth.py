@@ -1,6 +1,8 @@
 from fastapi import APIRouter, HTTPException, status, Depends
 
-from app.services.rate_limit import limit_by_ip
+from pymongo.errors import DuplicateKeyError
+
+from app.services.rate_limit import check, limit_by_ip
 import logging
 import uuid
 from datetime import datetime, timezone
@@ -46,7 +48,10 @@ async def register(user: UserCreate):
     }
     
     # Store in MongoDB
-    await users_collection.insert_one(user_doc)
+    try:
+        await users_collection.insert_one(user_doc)
+    except DuplicateKeyError:  # two sign-ups for one email at the same moment
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered")
     
     return UserResponse(
         id=user_id,
@@ -66,6 +71,9 @@ async def login(user_credentials: UserLogin):
         # Normalize email to lowercase for lookup
         email_normalized = user_credentials.email.lower().strip()
         
+        # Also limit per account: the client address can be forged by a caller.
+        check("login_email", email_normalized)
+
         # Find user
         user = await users_collection.find_one({"email": email_normalized})
         if not user:

@@ -8,7 +8,7 @@ and extracting the authenticated user from tokens.
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from jose import JWTError, jwt
-import bcrypt  # using bcrypt directly instead of passlib to avoid 72-byte string bug
+import bcrypt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 
@@ -17,14 +17,18 @@ from app.db import get_users_collection
 
 # ── Password Hashing ─────────────────────────────────────────────────────────
 
+def _password_bytes(password: str) -> bytes:
+    """bcrypt reads at most 72 bytes, and version 5 raises on anything longer."""
+    return password.encode('utf-8')[:72]
+
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Check a plain password against the stored bcrypt hash."""
-    return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
+    return bcrypt.checkpw(_password_bytes(plain_password), hashed_password.encode('utf-8'))
 
 def get_password_hash(password: str) -> str:
     """Generate a bcrypt hash of a password."""
     # hashpw returns bytes; decode to store as string in MongoDB
-    hashed_bytes = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
+    hashed_bytes = bcrypt.hashpw(_password_bytes(password), bcrypt.gensalt())
     return hashed_bytes.decode('utf-8')
 
 

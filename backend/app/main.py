@@ -67,7 +67,7 @@ app = FastAPI(
 # ---------------------------------------------------------------------------
 # CORS — Allow frontend to communicate with backend
 # ---------------------------------------------------------------------------
-# We use a broad CORS configuration to ensure no blocking occurs during development
+# Only the origins listed in ALLOWED_ORIGINS may call the API from a browser.
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 app.add_middleware(
@@ -83,11 +83,7 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    """
-    Catch all unhandled exceptions and return a JSON response.
-    This ensures that even on 500 errors, we can return CORS headers 
-    (if the middleware catches this response) and a helpful message.
-    """
+    """Log any unhandled exception and answer with a plain JSON 500."""
     logger.exception("Unhandled exception on %s", request.url.path)
     
     return JSONResponse(

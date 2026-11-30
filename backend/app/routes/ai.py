@@ -3,6 +3,7 @@ FinSight AI -- Smart input & insight routes
 """
 
 import base64
+import hmac
 import io
 import logging
 from typing import Optional
@@ -232,7 +233,8 @@ async def digest(refresh: bool = False, current_user: dict = Depends(limit("summ
 @router.post("/digests/run")
 async def run_digests(x_cron_secret: Optional[str] = Header(None)):
     """For an external scheduler (Render cron, GitHub Actions): pre-builds this week's digests."""
-    if not settings.DIGEST_CRON_SECRET or x_cron_secret != settings.DIGEST_CRON_SECRET:
+    secret = settings.DIGEST_CRON_SECRET
+    if not secret or not hmac.compare_digest((x_cron_secret or "").encode(), secret.encode()):
         raise HTTPException(status_code=403, detail="Forbidden")
     db = await get_database()
     built = 0

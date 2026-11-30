@@ -68,6 +68,20 @@ async def set_feedback(db, user_id: str, conversation_id: str, message_id: str, 
     return found
 
 
+async def resolve_card(db, user_id: str, conversation_id: str, message_id: str, index: int, status: str) -> bool:
+    """Record that a proposal card was saved or dismissed, so it isn't offered again."""
+    convo = await get(db, user_id, conversation_id)
+    if not convo:
+        return False
+    for m in convo.get("messages") or []:
+        cards = m.get("cards") or []
+        if m.get("id") == message_id and index < len(cards) and cards[index].get("type") == "action":
+            cards[index]["resolved"] = status
+            await db["conversations"].update_one({"_id": conversation_id}, {"$set": {"messages": convo["messages"]}})
+            return True
+    return False
+
+
 async def rename(db, user_id: str, conversation_id: str, title: str) -> bool:
     found = await get(db, user_id, conversation_id)
     if not found:

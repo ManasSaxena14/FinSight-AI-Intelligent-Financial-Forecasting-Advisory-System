@@ -14,6 +14,8 @@ from datetime import date
 
 import numpy as np
 
+from app.ml.common import today as today_ist
+
 DAYS_PER_MONTH = 30.44
 SIMULATIONS = 4000
 
@@ -58,7 +60,7 @@ def plan_goal(
     today: date | None = None,
     seed: int = 7,
 ) -> dict:
-    today = today or date.today()
+    today = today or today_ist()
     remaining = max(0.0, target_amount - current_savings)
     if remaining <= 0:
         return {"probability": 1.0, "months": 0, "remaining": 0.0, "status": "reached"}

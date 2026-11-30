@@ -14,6 +14,8 @@ from collections import defaultdict
 from datetime import date, timedelta
 from statistics import median
 
+from app.ml.common import today as today_ist
+
 SUBSCRIPTION_HINTS = (
     "netflix", "prime", "hotstar", "spotify", "youtube", "apple", "google", "icloud", "sonyliv", "zee5", "gaana",
     "jiosaavn", "audible", "kindle", "linkedin", "chatgpt", "openai", "notion", "adobe", "microsoft", "cult", "gym",
@@ -39,7 +41,7 @@ def normalize_merchant(name: str | None) -> str:
 
 def detect_recurring(transactions: list[dict], today: date | None = None) -> dict:
     """transactions: dicts with date (YYYY-MM-DD), type, category, amount, merchant."""
-    today = today or date.today()
+    today = today or today_ist()
     groups: dict[str, list[dict]] = defaultdict(list)
     display: dict[str, str] = {}
     for tx in transactions:

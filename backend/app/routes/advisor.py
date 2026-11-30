@@ -34,6 +34,13 @@ class FeedbackRequest(BaseModel):
     comment: Optional[str] = Field(None, max_length=500)
 
 
+class CardStatusRequest(BaseModel):
+    conversation_id: str
+    message_id: str
+    card_index: int = Field(..., ge=0, le=50)
+    status: str = Field(..., pattern="^(saved|dismissed)$")
+
+
 class RenameRequest(BaseModel):
     title: str = Field(..., min_length=1, max_length=80)
 
@@ -133,6 +140,16 @@ async def answer_feedback(req: FeedbackRequest, current_user: dict = Depends(get
         {"$set": {"rating": req.rating, "comment": req.comment, "at": datetime.now(timezone.utc)}},
         upsert=True,
     )
+    return {"saved": True}
+
+
+@router.post("/cards/status")
+async def card_status(req: CardStatusRequest, current_user: dict = Depends(get_current_user)):
+    """The user saved or dismissed a proposed entry or goal."""
+    db = await get_database()
+    if not await conversations.resolve_card(db, current_user["id"], req.conversation_id, req.message_id,
+                                            req.card_index, req.status):
+        raise HTTPException(status_code=404, detail="Proposal not found")
     return {"saved": True}
 
 

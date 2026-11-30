@@ -10,6 +10,7 @@ FinSight AI -- Merchant auto-categorisation
 from __future__ import annotations
 
 import difflib
+import re
 from collections import Counter, defaultdict
 
 from app.ml.recurring import normalize_merchant
@@ -20,47 +21,65 @@ MERCHANT_RULES: dict[str, tuple[str, ...]] = {
         "domino", "mcdonald", "kfc", "burger king", "pizza hut", "subway", "starbucks", "chai", "cafe", "coffee",
         "restaurant", "dhaba", "bakery", "grocer", "grocery", "kirana", "milk", "dairy", "vegetable", "fruit",
         "food", "lunch", "dinner", "breakfast", "snack", "tiffin", "canteen", "nature basket", "spencer", "more retail",
+        "ubereats",
     ),
     "Travel": (
         "uber", "ola", "rapido", "irctc", "indigo", "air india", "akasa", "spicejet", "makemytrip", "goibibo",
-        "redbus", "cleartrip", "yatra", "ixigo", "metro", "fuel", "petrol", "diesel", "hpcl", "bpcl", "iocl",
+        "redbus", "olacabs", "cleartrip", "yatra", "ixigo", "metro", "fuel", "petrol", "diesel", "hpcl", "bpcl", "iocl",
         "indian oil", "shell", "fastag", "toll", "parking", "cab", "taxi", "auto", "train", "flight", "bus", "travel",
     ),
-    "Rent": ("rent", "landlord", "nobroker", "housing", "maintenance", "society", "pg ", "hostel", "lease"),
+    "Rent": ("rent", "landlord", "nobroker", "housing", "maintenance", "society", "pg", "hostel", "lease"),
     "Shopping": (
         "amazon", "flipkart", "myntra", "ajio", "meesho", "nykaa", "croma", "reliance digital", "decathlon", "ikea",
         "tata cliq", "lenskart", "snapdeal", "firstcry", "pepperfry", "uniqlo", "zara", "h&m", "westside", "lifestyle",
         "shopping", "clothes", "shoes", "electronics", "mall",
     ),
     "Bills": (
-        "airtel", "jio", "vodafone", "bsnl", "electricity", "bescom", "tata power", "adani", "msedcl", "tneb",
+        "airtel", "jio", "jiofiber", "vodafone", "bsnl", "electricity", "bescom", "tata power", "adani", "msedcl", "tneb",
         "water bill", "gas", "indane", "hp gas", "bharat gas", "broadband", "act fibernet", "hathway", "recharge",
         "insurance", "lic", "premium", "emi", "loan", "credit card bill", "dth", "tata play", "bill", "postpaid",
-        "school fee", "tuition", "gym", "cult",
+        "school fee", "tuition", "gym", "cult", "cultfit",
     ),
     "Entertainment": (
-        "netflix", "prime video", "hotstar", "spotify", "youtube", "bookmyshow", "pvr", "inox", "steam",
+        "netflix", "prime video", "hotstar", "spotify", "youtube", "bookmyshow", "pvr", "inox", "pvrinox", "steam",
         "playstation", "xbox", "apple music", "gaana", "jiosaavn", "sonyliv", "zee5", "movie", "concert", "game",
-        "party", "pub", "bar ", "club",
+        "party", "pub", "bar", "club",
     ),
 }
 INCOME_HINTS = ("salary", "payroll", "credited by", "refund", "cashback", "interest", "dividend", "freelance",
-                "invoice", "stipend", "bonus", "reimbursement", "received")
+                "invoice", "stipend", "bonus", "reimbursement", "received", "income")
+
+
+def _keyword_pattern(keyword: str) -> re.Pattern:
+    """
+    Keywords start at a word boundary ("current" is not rent). Short ones must be the whole word
+    ("chocolate" is not Ola); longer ones may carry an ending ("groceries", "dominos").
+    """
+    ending = "" if len(keyword) >= 5 else r"(?:s|es)?\b"
+    if keyword == "auto":
+        ending += r"(?![ -]?(?:debit|pay))"  # auto-debit is a payment method, not a rickshaw
+    return re.compile(rf"\b{re.escape(keyword)}{ending}")
+
+
+_RULES = [(category, kw, _keyword_pattern(kw)) for category, keywords in MERCHANT_RULES.items() for kw in keywords]
+_INCOME = re.compile(rf"\b(?:{'|'.join(map(re.escape, INCOME_HINTS))})s?\b")
+
+
+def _words(text: str) -> str:
+    return (text or "").lower().replace("_", " ")
 
 
 def rule_category(text: str) -> str | None:
-    hay = f" {(text or '').lower()} "
+    hay = _words(text)
     best, best_len = None, 0
-    for category, keywords in MERCHANT_RULES.items():
-        for kw in keywords:
-            if kw in hay and len(kw) > best_len:  # prefer the most specific match
-                best, best_len = category, len(kw)
+    for category, kw, pattern in _RULES:
+        if len(kw) > best_len and pattern.search(hay):  # prefer the most specific match
+            best, best_len = category, len(kw)
     return best
 
 
 def looks_like_income(text: str) -> bool:
-    hay = (text or "").lower()
-    return any(h in hay for h in INCOME_HINTS)
+    return bool(_INCOME.search(_words(text)))
 
 
 def build_history_map(transactions: list[dict]) -> dict[str, str]:

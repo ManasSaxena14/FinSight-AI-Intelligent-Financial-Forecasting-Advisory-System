@@ -17,9 +17,22 @@ import re
 from datetime import date, datetime, timedelta
 
 from app.ai.categorize import categorize, looks_like_income
+from app.ml.common import today as today_ist
 
 MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], start=1)}
+
+# Whole month names or their abbreviations only: "Decathlon" and "market" are not months.
+MONTH_WORD = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|"
+              r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b")
+DATE_TEXT = re.compile(
+    rf"\b\d{{4}}-\d{{1,2}}-\d{{1,2}}\b|\b\d{{1,2}}[/\-.]\d{{1,2}}[/\-.]\d{{2,4}}\b|"
+    rf"\b\d{{1,2}}(?:st|nd|rd|th)?[\s\-]*{MONTH_WORD}\.?(?:[\s\-,]*\d{{4}}\b)?|"
+    rf"\b{MONTH_WORD}\.?\s*\d{{1,2}}(?:st|nd|rd|th)?\b",
+    re.I,
+)
+# Commas inside a number ("15,000", "1,50,000") are separators, not a list of entries.
+THOUSANDS = re.compile(r"(?<=\d),(?=\d{2,3}(?!\d))")
 
 AMOUNT_RE = re.compile(
     r"(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)\s*(k|lakh|lac|l)?\b|\b([\d,]+(?:\.\d{1,2})?)\s*(k|lakh|lac|rupees|rs)?\b",
@@ -41,7 +54,7 @@ def _to_amount(number: str, unit: str | None) -> float | None:
 
 
 def parse_date(text: str, today: date | None = None) -> date | None:
-    today = today or date.today()
+    today = today or today_ist()
     t = (text or "").lower()
     if "day before yesterday" in t:
         return today - timedelta(days=2)
@@ -65,14 +78,14 @@ def parse_date(text: str, today: date | None = None) -> date | None:
         except ValueError:
             pass
     # "5 Oct", "5th October 2026", "Oct 5"
-    m = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?[\s\-]*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:[\s\-,]*(\d{4}|\d{2}))?\b", t)
+    m = re.search(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?[\s\-]*({MONTH_WORD})\.?(?:[\s\-,]*(\d{{4}}|\d{{2}})\b)?", t)
     if m:
-        day, month, year_txt = int(m.group(1)), MONTHS[m.group(2)], m.group(3)
+        day, month, year_txt = int(m.group(1)), MONTHS[m.group(2)[:3]], m.group(3)
     else:
-        m = re.search(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(\d{1,2})(?:st|nd|rd|th)?\b", t)
+        m = re.search(rf"\b({MONTH_WORD})\.?\s*(\d{{1,2}})(?:st|nd|rd|th)?\b", t)
         if not m:
             return None
-        day, month, year_txt = int(m.group(2)), MONTHS[m.group(1)], None
+        day, month, year_txt = int(m.group(2)), MONTHS[m.group(1)[:3]], None
     year = int(year_txt) if year_txt else today.year
     year = year + 2000 if year < 100 else year
     try:
@@ -90,15 +103,25 @@ def _merchant_from_phrase(phrase: str) -> str | None:
     candidate = m.group(1) if m else re.sub(AMOUNT_RE, " ", phrase)
     candidate = re.sub(r"\b(today|yesterday|spent|paid|bought|got|for|on|at|the|a|an|rs|inr|rupees|kharcha|kiya|diye|"
                        r"me|mein|pe|par|ko|and|aur|received|salary|credited|of|with|using|via|upi)\b", " ", candidate, flags=re.I)
-    candidate = re.sub(r"\b(\d{1,2}(st|nd|rd|th)?|jan\w*|feb\w*|mar\w*|apr\w*|may|jun\w*|jul\w*|aug\w*|sep\w*|oct\w*|nov\w*|dec\w*)\b",
-                       " ", candidate, flags=re.I)
+    candidate = re.sub(rf"\b(?:\d{{1,2}}(?:st|nd|rd|th)?\b|{MONTH_WORD})", " ", candidate, flags=re.I)
     candidate = " ".join(candidate.split()).strip(" .,-")
     return candidate.title()[:40] or None
 
 
+def _pick_amount(phrase: str) -> float | None:
+    """An amount marked with ₹, Rs, k or lakh wins; otherwise the largest number ("2 shirts for 1500")."""
+    found = []
+    for m in AMOUNT_RE.finditer(phrase):
+        value = _to_amount(m.group(1) or m.group(3), m.group(2) or m.group(4))
+        if value is not None:
+            found.append((bool(m.group(1) or m.group(4)), value))
+    return max(found)[1] if found else None
+
+
 def parse_free_text(text: str, today: date | None = None, history: dict | None = None) -> list[dict]:
     """'450 on Swiggy and 1.2k Uber yesterday, got salary 72000' -> proposals."""
-    today = today or date.today()
+    today = today or today_ist()
+    text = THOUSANDS.sub("", text)
     shared_date = parse_date(text, today) or today
     parts = re.split(r",|;|\n|\band\b|\baur\b|\bplus\b|&", text, flags=re.I)
     proposals = []
@@ -106,13 +129,11 @@ def parse_free_text(text: str, today: date | None = None, history: dict | None =
         part = part.strip()
         if not part:
             continue
-        m = AMOUNT_RE.search(part)
-        if not m:
-            continue
-        amount = _to_amount(m.group(1) or m.group(3), m.group(2) or m.group(4))
+        words = DATE_TEXT.sub(" ", part)  # a date's digits are never the amount
+        amount = _pick_amount(words)
         if amount is None:
             continue
-        merchant = _merchant_from_phrase(part)
+        merchant = _merchant_from_phrase(words)
         income = looks_like_income(part)
         cat = categorize(merchant, part, history)
         proposals.append({
@@ -132,37 +153,45 @@ def parse_free_text(text: str, today: date | None = None, history: dict | None =
 
 SMS_DEBIT = re.compile(r"\b(debited|spent|paid|sent|withdrawn|purchase|dr\.?)\b", re.I)
 SMS_CREDIT = re.compile(r"\b(credited|received|deposited|cr\.?|refund)\b", re.I)
-SMS_MERCHANT = re.compile(
-    r"(?:\bto\b|\bat\b|\bVPA\b|\binfo:?|\bby\b|\bfrom\b|;)\s*([A-Za-z0-9@._\- &]{3,40}?)(?=\s+(?:on|via|ref|upi|avl|bal|\.|\(|$)|[.;]|$)",
-    re.I,
-)
+SMS_MERCHANT_CUE = re.compile(r"\bto\b|\bat\b|\bVPA\b|\binfo:?|\bby\b|\bfrom\b|\bmerchant\b|;", re.I)
+SMS_MERCHANT_NAME = re.compile(
+    r"\s*(?:VPA\s+)?([A-Za-z0-9@._\- &]{3,40}?)(?=\s+(?:on|via|ref|upi|avl|bal|to|is|\.|\(|$)|[.;]|$)", re.I)
+SMS_NOT_A_MERCHANT = re.compile(r"a/c|\bac\b|acct|account|xx\d|x\d{3}|\*\d|card|\brs\b|\binr\b", re.I)
+SMS_AMOUNT = re.compile(r"(?:₹|\brs\.?|\binr)\s*([\d,]+(?:\.\d{1,2})?)", re.I)
+SMS_BALANCE_CUE = re.compile(r"\b(?:bal|balance|lmt|limit)\b[^\d₹]{0,8}$", re.I)
+
+
+def _sms_merchant(msg: str) -> str | None:
+    # Try after every cue, so a rejected account number doesn't hide the name that follows it.
+    for cue in SMS_MERCHANT_CUE.finditer(msg):
+        m = SMS_MERCHANT_NAME.match(msg, cue.end())
+        if not m or SMS_NOT_A_MERCHANT.search(m.group(1)):
+            continue
+        name = m.group(1).strip().split("@")[0].replace(".", " ").strip().title()[:40]
+        if name:
+            return name
+    return None
 
 
 def parse_sms(text: str, today: date | None = None, history: dict | None = None) -> list[dict]:
     """One proposal per SMS (messages separated by blank lines or one per line)."""
-    today = today or date.today()
+    today = today or today_ist()
     messages = [m.strip() for m in re.split(r"\n\s*\n|\n(?=\S)", text) if m.strip()]
     out = []
     for msg in messages:
         if re.search(r"\b(otp|one time password)\b", msg, re.I):
             continue
-        amt = re.search(r"(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)", msg, re.I)
+        # The first amount that isn't the account balance or card limit.
+        amt = next((m for m in SMS_AMOUNT.finditer(msg) if not SMS_BALANCE_CUE.search(msg[:m.start()])), None)
         if not amt:
             continue
         amount = _to_amount(amt.group(1), None)
         if amount is None:
             continue
-        is_credit = bool(SMS_CREDIT.search(msg)) and not SMS_DEBIT.search(msg.split("credited")[0] if "credited" in msg.lower() else "")
-        if SMS_DEBIT.search(msg) and not re.search(r"\bcredited to (?:your|a/c)", msg, re.I):
-            is_credit = False if re.search(r"\bdebited\b", msg, re.I) else is_credit
-        merchant = None
-        for m in SMS_MERCHANT.finditer(msg):
-            cand = m.group(1).strip()
-            if re.search(r"a/c|acct|account|xx\d|\*\d|card", cand, re.I):
-                continue
-            merchant = cand.split("@")[0].replace(".", " ").strip().title()[:40] or None
-            if merchant:
-                break
+        # Whichever comes first says what happened to this account ("debited ... merchant credited").
+        credit, debit = SMS_CREDIT.search(msg), SMS_DEBIT.search(msg)
+        is_credit = bool(credit) and (not debit or credit.start() < debit.start())
+        merchant = _sms_merchant(msg)
         cat = categorize(merchant, msg, history)
         out.append({
             "date": (parse_date(msg, today) or today).isoformat(),
@@ -179,10 +208,13 @@ def parse_sms(text: str, today: date | None = None, history: dict | None = None)
 
 # ── CSV / PDF statements ───────────────────────────────────────────────────
 
-def _find(headers: list[str], *names: str) -> int | None:
-    for i, h in enumerate(headers):
-        if any(n in h for n in names):
-            return i
+def _find(headers: list[str], *names: str, skip: str | None = None) -> int | None:
+    """First header holding one of `names` as a word, trying names in order ("cr" is not in "description")."""
+    for name in names:
+        pattern = re.compile(rf"(?<![a-z]){re.escape(name)}s?(?![a-z])")
+        for i, h in enumerate(headers):
+            if pattern.search(h) and not (skip and re.search(skip, h)):
+                return i
     return None
 
 
@@ -214,9 +246,10 @@ def parse_csv_statement(content: str, history: dict | None = None) -> list[dict]
     headers = [h.strip().lower() for h in rows[header_idx]]
     i_date = _find(headers, "txn date", "transaction date", "value date", "date")
     i_desc = _find(headers, "narration", "description", "particulars", "remarks", "details", "merchant")
-    i_debit = _find(headers, "withdrawal", "debit", "dr")
-    i_credit = _find(headers, "deposit", "credit", "cr")
-    i_amount = _find(headers, "amount")
+    not_money = r"\b(?:card|no|number|ref|type)\b|dr\s*/\s*cr|cr\s*/\s*dr|balance"
+    i_debit = _find(headers, "withdrawal", "debit", "dr", skip=not_money)
+    i_credit = _find(headers, "deposit", "credit", "cr", skip=not_money)
+    i_amount = _find(headers, "amount", "amt", skip="balance")
     i_type = _find(headers, "type", "dr/cr", "cr/dr")
     out = []
     for row in rows[header_idx + 1:]:
@@ -231,7 +264,8 @@ def parse_csv_statement(content: str, history: dict | None = None) -> list[dict]
         if not debit and not credit and i_amount is not None and i_amount < len(row):
             amount = _money(row[i_amount])
             kind = (row[i_type] if i_type is not None and i_type < len(row) else "").lower()
-            if "cr" in kind or "credit" in kind or row[i_amount].strip().startswith("+"):
+            cell = row[i_amount].strip().lower()
+            if "cr" in kind or "credit" in kind or cell.startswith("+") or cell.endswith("cr"):
                 credit = amount
             else:
                 debit = amount
@@ -253,9 +287,16 @@ def parse_csv_statement(content: str, history: dict | None = None) -> list[dict]
     return out
 
 
+CHANNEL_WORDS = {"to transfer", "by transfer", "transfer", "upi", "dr", "cr", "neft", "imps", "rtgs", "p2m", "p2a"}
+
+
 def _clean_narration(desc: str) -> str | None:
     text = re.sub(r"^(upi|neft|imps|rtgs|pos|ach|nach|ecs|atm)[/\- ]+", "", desc.strip(), flags=re.I)
-    parts = [p for p in re.split(r"[/|]", text) if p.strip() and not re.fullmatch(r"(?=.*\d)[\dA-Z]{6,}|\d+", p.strip())]
+    # Bank-transfer narrations also use hyphens as separators; other names keep theirs.
+    separators = r"[/|\-]" if re.search(r"\b(?:upi|neft|imps|rtgs)\b", desc, re.I) else r"[/|]"
+    parts = [p for p in re.split(separators, text)
+             if p.strip() and not re.fullmatch(r"(?=.*\d)[\dA-Z]{6,}|\d+", p.strip())
+             and p.strip().lower() not in CHANNEL_WORDS]
     name = parts[0] if parts else text
     name = name.split("@")[0]
     name = re.sub(r"\b\d{4,}\b", " ", name)

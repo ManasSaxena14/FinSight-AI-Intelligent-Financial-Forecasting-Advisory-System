@@ -26,7 +26,9 @@ class DatabaseManager:
     async def connect_to_database(cls, uri: str = None):
         """Initialize MongoDB Async Client."""
         db_uri = uri or settings.MONGODB_URI
-        logger.info("Connecting to MongoDB at %s...", db_uri[:48])
+        # Host only: the connection string carries the database password.
+        host = db_uri.split("@")[-1].split("://")[-1].split("/")[0].split("?")[0]
+        logger.info("Connecting to MongoDB at %s...", host)
         cls.client = None
         cls.db = None
         try:
@@ -72,10 +74,6 @@ class DatabaseManager:
 
 # Convenient exports
 db_manager = DatabaseManager()
-
-async def get_expenses_collection():
-    # Use the async method properly inside routes
-    return await db_manager.get_collection("expenses")
 
 async def get_users_collection():
     return await db_manager.get_collection("users")

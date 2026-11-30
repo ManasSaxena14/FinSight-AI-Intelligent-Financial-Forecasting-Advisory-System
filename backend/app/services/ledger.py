@@ -19,7 +19,7 @@ import logging
 import uuid
 from datetime import date, datetime, timezone
 
-from app.ml.common import EXPENSE_COLS, MONTH_ORDER, infer_legacy_period, period_month_name, split_period
+from app.ml.common import EXPENSE_COLS, MONTH_ORDER, infer_legacy_period, period_month_name, split_period, today as today_ist
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +54,7 @@ def new_transaction(
 def monthly_bulk_transactions(user_id: str, period: str, income: float, expenses: dict, today: date | None = None) -> list[dict]:
     """Turn the 'monthly totals' form into one income and one expense transaction per category."""
     year, month = split_period(period)
-    today = today or date.today()
+    today = today or today_ist()
     tx_date = today if (today.year, today.month) == (year, month) else date(year, month, 1)
     txs = []
     if income > 0:
@@ -68,6 +68,10 @@ def monthly_bulk_transactions(user_id: str, period: str, income: float, expenses
 
 async def recompute_month(db, user_id: str, period: str) -> dict | None:
     """Rebuild the monthly aggregate for one period from its transactions."""
+    # This week's digest describes the old numbers, so drop it; it is rebuilt on the next view.
+    year_now, week_now, _ = today_ist().isocalendar()
+    await db["digests"].delete_one({"user_id": user_id, "week": f"{year_now}-W{week_now:02d}"})
+
     income = 0.0
     totals = {c: 0.0 for c in EXPENSE_COLS}
     count = 0

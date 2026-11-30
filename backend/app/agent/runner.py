@@ -14,9 +14,9 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import date
 
 from app.agent.tools import LABELS, TOOLS, ToolContext, execute
+from app.ml.common import today
 from app.rag.knowledge_base import get_knowledge_base
 from app.services import llm
 from app.services.advisor import fallback_reply
@@ -62,7 +62,7 @@ def _history_messages(history: list[dict], limit: int = 12) -> list[dict]:
 async def run_agent(db, user_id: str, conversation_id: str | None, history: list[dict], message: str, language: str):
     ctx = ToolContext(db=db, user_id=user_id, conversation_id=conversation_id)
     effective = detect_language(message) if language == "auto" else language
-    messages = [{"role": "system", "content": SYSTEM.format(today=date.today().isoformat(),
+    messages = [{"role": "system", "content": SYSTEM.format(today=today().isoformat(),
                                                             language=language_instruction(effective),
                                                             tool_note=TOOL_DATA_NOTE)}]
     messages += _history_messages(history)

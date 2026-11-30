@@ -16,6 +16,7 @@ import numpy as np
 from app.ml.anomaly import detect_anomalies
 from app.ml.common import (
     DISCRETIONARY_COLS, ESSENTIAL_COLS, EXPENSE_COLS, clean_expenses, period_label, period_of,
+    today as today_ist,
 )
 from app.ml.forecasting import forecast_user
 from app.ml.population import PopulationModel, get_population_model
@@ -91,7 +92,7 @@ def split_in_progress(history: list[dict], today: date | None = None) -> tuple[l
     when it isn't nearly over and its spending so far is clearly below a typical
     completed month. A month entered in full via the monthly form passes through.
     """
-    today = today or date.today()
+    today = today or today_ist()
     if len(history) < 2 or history[-1]["period"] != period_of(today):
         return history, None
     days_in_month = calendar.monthrange(today.year, today.month)[1]
@@ -120,7 +121,8 @@ def build_insights(history: list[dict], months: int = 3, today: date | None = No
     forecast = forecast_user(history, population, months)
     month_to_date = None
     if in_progress:
-        projected = forecast["forecast"][0]  # first forecast period is the in-progress month
+        # Usually the first forecast period; later if earlier months were never logged.
+        projected = next((f for f in forecast["forecast"] if f["period"] == in_progress["period"]), forecast["forecast"][0])
         spent = sum(clean_expenses(in_progress["expenses"]).values())
         month_to_date = {
             "period": in_progress["period"],
@@ -129,7 +131,7 @@ def build_insights(history: list[dict], months: int = 3, today: date | None = No
             "spent_so_far": round(spent, 2),
             "projected_total": projected["predicted_expense"],
             "spent_share_pct": round(spent / projected["predicted_expense"] * 100, 1) if projected["predicted_expense"] > 0 else 0.0,
-            "day_of_month": (today or date.today()).day,
+            "day_of_month": (today or today_ist()).day,
         }
     return {
         "latest_period": latest["period"],

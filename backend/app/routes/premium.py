@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
 from app.db import get_database
-from app.ml.common import EXPENSE_COLS, clean_expenses, period_label
+from app.ml.common import EXPENSE_COLS, clean_expenses, period_label, today
 from app.models.schemas import (
     BudgetLiveResponse,
     ChatMessage,
@@ -62,7 +62,7 @@ def assess_goal(target_amount: float, current_savings: float, target_date_str: s
         return {"is_on_track": False, "days_remaining": None, "required_monthly_saving": None,
                 "track_reason": "Invalid target date.", "capacity_used": 0.0}
 
-    days = (target_dt - date.today()).days
+    days = (target_dt - today()).days
     if remaining <= 0:
         return {"is_on_track": True, "days_remaining": max(0, days), "required_monthly_saving": 0.0,
                 "track_reason": "Goal reached.", "capacity_used": 0.0}
@@ -167,7 +167,7 @@ async def create_goal(goal: GoalCreate, current_user: dict = Depends(get_current
     await db["goals"].insert_one({
         "_id": goal_id,
         "user_id": current_user["id"],
-        "name": goal.name.strip(),
+        "name": goal.name,
         "target_amount": goal.target_amount,
         "target_date": goal.target_date,
         "current_savings": 0.0,
@@ -368,12 +368,10 @@ async def get_smart_savings(current_user: dict = Depends(get_current_user)):
     savings_rate = (savings / income * 100) if income > 0 else 0
 
     tips: list[SmartSavingsTip] = []
-    total_potential = 0.0
     for category, share in BENCHMARKS.items():
         amount, benchmark = expenses[category], income * share
         if benchmark > 0 and amount > benchmark * 1.2:
             potential = amount - benchmark
-            total_potential += potential
             overage = (amount - benchmark) / benchmark * 100
             tips.append(SmartSavingsTip(
                 category=category, tip=TIPS_LIBRARY[category], potential_saving=round(potential, 2),
@@ -387,7 +385,6 @@ async def get_smart_savings(current_user: dict = Depends(get_current_user)):
             priority="high" if savings_rate < 10 else "medium",
             tip=f"You're saving {savings_rate:.1f}% of income. Set up an auto-transfer or SIP of ₹{gap:,.0f}/month on salary day to reach 20%.",
         ))
-        total_potential += gap
 
     order = {"high": 0, "medium": 1, "low": 2}
     tips.sort(key=lambda t: order.get(t.priority, 3))
@@ -395,6 +392,11 @@ async def get_smart_savings(current_user: dict = Depends(get_current_user)):
     items = [dict(t.model_dump(), key=f"tip:{t.category}") for t in tips]
     ranked, hidden = fb.rank(items, await fb.ratings(db, current_user["id"], "tip"))
     tips = [SmartSavingsTip(**i) for i in ranked]
+    # Category cuts and the savings-rate gap are two views of the same rupees: count the larger, not both.
+    total_potential = max(
+        sum(t.potential_saving for t in tips if t.category != "Savings Rate"),
+        sum(t.potential_saving for t in tips if t.category == "Savings Rate"),
+    )
     if not tips and not hidden:
         tips.append(SmartSavingsTip(category="Well done", priority="low", potential_saving=0.0,
                                     tip="Every category is within healthy ranges. Consider raising your SIP or building a bigger emergency fund."))
@@ -501,7 +503,7 @@ async def get_notifications(current_user: dict = Depends(get_current_user)):
 
     async for goal in db["goals"].find({"user_id": current_user["id"]}):
         try:
-            days_left = (date.fromisoformat(goal.get("target_date", "")) - date.today()).days
+            days_left = (date.fromisoformat(goal.get("target_date", "")) - today()).days
             progress = float(goal.get("current_savings", 0)) / float(goal.get("target_amount", 1)) * 100
         except (ValueError, TypeError, ZeroDivisionError):
             continue

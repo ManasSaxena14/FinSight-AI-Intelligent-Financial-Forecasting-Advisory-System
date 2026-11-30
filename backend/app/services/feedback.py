@@ -11,9 +11,6 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 
-KINDS = {"tip", "recommendation"}
-
-
 def recommendation_key(text: str) -> str:
     """Stable key for a rule-based recommendation: its first words, without numbers."""
     words = re.sub(r"[^a-z ]", " ", text.lower()).split()

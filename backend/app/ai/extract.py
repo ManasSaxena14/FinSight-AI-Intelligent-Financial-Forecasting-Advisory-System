@@ -13,7 +13,7 @@ from datetime import date, timedelta
 
 from app.ai.categorize import canonical_merchant, categorize
 from app.ai.parsers import parse_date, parse_free_text
-from app.ml.common import EXPENSE_COLS
+from app.ml.common import EXPENSE_COLS, today as today_ist
 from app.services import llm
 from app.services.guardrails import redact_pii
 
@@ -70,7 +70,7 @@ def _clean_tx(raw: dict, today: date, history: dict | None) -> dict | None:
 
 
 async def extract_transactions(text: str, history: dict | None = None, today: date | None = None) -> dict:
-    today = today or date.today()
+    today = today or today_ist()
     try:
         data = await llm.complete_json([{"role": "user", "content": TEXT_PROMPT.format(
             today=today.isoformat(), cats=", ".join(EXPENSE_COLS), text=redact_pii(text[:2000]))}])
@@ -91,7 +91,7 @@ async def extract_transactions(text: str, history: dict | None = None, today: da
 
 
 async def read_receipt(image_b64: str, mime: str, history: dict | None = None, today: date | None = None) -> dict:
-    today = today or date.today()
+    today = today or today_ist()
     data = await llm.vision_json(RECEIPT_PROMPT, image_b64, mime)
     try:
         total = round(float(data.get("total")), 2)

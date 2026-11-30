@@ -10,7 +10,7 @@ from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.ml.common import EXPENSE_COLS, MONTH_ORDER, is_valid_period, make_period
+from app.ml.common import EXPENSE_COLS, MONTH_ORDER, is_valid_period, make_period, today
 
 
 # ── Expense Schemas ──────────────────────────────────────────────────────────
@@ -37,12 +37,12 @@ class AddExpenseRequest(BaseModel):
         if self.period is None:
             if self.month is None:
                 raise ValueError("Provide period (YYYY-MM) or month and year.")
-            year = self.year or date.today().year
+            year = self.year or today().year
             self.period = make_period(year, MONTH_ORDER.index(self.month) + 1)
         if not is_valid_period(self.period):
             raise ValueError("period must look like YYYY-MM.")
-        today = date.today()
-        if self.period > make_period(today.year, today.month):
+        now = today()
+        if self.period > make_period(now.year, now.month):
             raise ValueError("You can't add data for a future month.")
         if self.income <= 0 and sum(self.expenses.model_dump().values()) <= 0:
             raise ValueError("Add income or at least one expense greater than 0.")
@@ -78,7 +78,7 @@ class TransactionCreate(BaseModel):
     def validate_category(self):
         if self.type == "expense" and self.category not in EXPENSE_COLS:
             raise ValueError(f"category must be one of {', '.join(EXPENSE_COLS)}.")
-        if self.date > date.today():
+        if self.date > today():
             raise ValueError("Transaction date can't be in the future.")
         return self
 
@@ -113,7 +113,15 @@ class TransactionMutationResponse(BaseModel):
 class UserCreate(BaseModel):
     name:     str = Field(..., min_length=2, max_length=50)
     email:    str = Field(..., min_length=5, max_length=255, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-    password: str = Field(..., min_length=6)
+    password: str = Field(..., min_length=6, max_length=128)
+
+    @field_validator("name")
+    @classmethod
+    def trim_name(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Name must have at least 2 characters.")
+        return value
 
 class UserLogin(BaseModel):
     email:    str
@@ -152,6 +160,14 @@ class GoalCreate(BaseModel):
     target_amount: float = Field(..., gt=0, le=1e10)
     target_date:   str   # ISO format YYYY-MM-DD
 
+    @field_validator("name")
+    @classmethod
+    def trim_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Give the goal a name.")
+        return value
+
     @field_validator("target_date")
     @classmethod
     def validate_date(cls, value: str) -> str:
@@ -159,7 +175,7 @@ class GoalCreate(BaseModel):
             parsed = date.fromisoformat(value)
         except ValueError as exc:
             raise ValueError("target_date must be YYYY-MM-DD") from exc
-        if parsed <= date.today():
+        if parsed <= today():
             raise ValueError("target_date must be in the future.")
         return value
 
@@ -174,6 +190,11 @@ class GoalResponse(GoalCreate):
     required_monthly_saving:   Optional[float] = None
     monthly_savings_capacity:  Optional[float] = None
     track_reason:              Optional[str]   = None
+
+    @field_validator("name")
+    @classmethod
+    def trim_name(cls, value: str) -> str:
+        return value  # stored goals are returned as they are
 
     @field_validator("target_date")
     @classmethod

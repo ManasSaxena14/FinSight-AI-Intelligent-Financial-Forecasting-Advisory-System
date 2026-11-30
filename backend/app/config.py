@@ -37,8 +37,8 @@ class Settings(BaseSettings):
     GROQ_FAST_MODEL: str = "openai/gpt-oss-20b"    # fallback if the chat model errors; JSON extraction
     GROQ_VISION_MODEL: str = "qwen/qwen3.8-27b"    # receipt scanning
     GROQ_SPEECH_MODEL: str = "whisper-large-v3-turbo"  # voice input
-    DIGEST_CRON_SECRET: str | None = None
-    RATE_LIMITS_ENABLED: bool = True          # enables POST /api/ai/digests/run for an external scheduler
+    DIGEST_CRON_SECRET: str | None = None     # enables POST /api/ai/digests/run for an external scheduler
+    RATE_LIMITS_ENABLED: bool = True
     ALLOWED_ORIGINS: List[str] = [
         "https://finsight-ai.vercel.app",
         "https://finsight-ai-frontend.vercel.app",

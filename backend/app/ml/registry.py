@@ -31,7 +31,7 @@ COMPONENTS = {
     "health_score": {"version": "1.0", "method": "Transparent rules: savings-rate curve minus concentration penalties."},
     "recurring": {"version": "1.0", "method": "Merchant grouping with cadence (weekly/monthly/quarterly/yearly) and "
                   "amount-consistency checks."},
-    "agent": {"version": "1.3", "method": "Streaming tool-calling agent (14 tools), RAG citations, PII redaction, "
+    "agent": {"version": "1.4", "method": "Streaming tool-calling agent (14 tools), RAG citations, PII redaction, "
               "proposals require user confirmation."},
 }
 

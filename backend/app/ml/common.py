@@ -9,13 +9,22 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 
 EXPENSE_COLS = ["Food", "Travel", "Rent", "Shopping", "Bills", "Entertainment"]
 ESSENTIAL_COLS = ["Rent", "Food", "Bills"]
 DISCRETIONARY_COLS = ["Shopping", "Entertainment", "Travel"]
 MONTH_ORDER = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+# India has no daylight saving, so a fixed offset needs no timezone database.
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def today() -> date:
+    """Today in India. Servers run on UTC, which lags by 5h30m."""
+    return datetime.now(IST).date()
+
 
 PERIOD_RE = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])$")
 
@@ -56,7 +65,7 @@ def period_of(d: date | datetime) -> str:
 
 
 def current_period() -> str:
-    return period_of(date.today())
+    return period_of(today())
 
 
 def infer_legacy_period(month_name: str, reference: datetime | date | None) -> str:
@@ -67,7 +76,7 @@ def infer_legacy_period(month_name: str, reference: datetime | date | None) -> s
     """
     if month_name not in MONTH_ORDER:
         raise ValueError(f"Unknown month name '{month_name}'")
-    ref = reference or date.today()
+    ref = reference or today()
     month_index = MONTH_ORDER.index(month_name) + 1
     year = ref.year if month_index <= ref.month else ref.year - 1
     return make_period(year, month_index)

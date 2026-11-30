@@ -49,10 +49,6 @@ def get_client() -> AsyncGroq | None:
     return _client
 
 
-def is_configured() -> bool:
-    return get_client() is not None
-
-
 def _model_kwargs(model: str) -> dict:
     """gpt-oss models reason before answering; keep that short so replies stay fast."""
     return {"reasoning_effort": "low"} if model.startswith("openai/gpt-oss") else {}

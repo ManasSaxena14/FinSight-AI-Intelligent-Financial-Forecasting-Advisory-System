@@ -1,7 +1,7 @@
 import asyncio
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
-from app.ml.common import current_period, shift_period
+from app.ml.common import current_period, shift_period, today
 from app.routes.premium import assess_goal
 from app.services.ledger import migrate_legacy_records
 
@@ -39,9 +39,9 @@ def test_future_month_rejected(client):
 
 
 def test_transactions_drive_monthly_totals(client):
-    today = date.today().isoformat()
-    r1 = client.post("/api/transactions", json={"date": today, "type": "income", "amount": 60000})
-    r2 = client.post("/api/transactions", json={"date": today, "type": "expense", "category": "Food", "amount": 450, "merchant": "Swiggy"})
+    day = today().isoformat()
+    r1 = client.post("/api/transactions", json={"date": day, "type": "income", "amount": 60000})
+    r2 = client.post("/api/transactions", json={"date": day, "type": "expense", "category": "Food", "amount": 450, "merchant": "Swiggy"})
     assert r2.status_code == 200, r2.text
     month = r2.json()["month"]
     assert month["income"] == 60000 and month["expenses"]["Food"] == 450 and month["savings"] == 59550
@@ -55,7 +55,7 @@ def test_transactions_drive_monthly_totals(client):
 
 
 def test_expense_needs_valid_category(client):
-    res = client.post("/api/transactions", json={"date": date.today().isoformat(), "type": "expense", "category": "Crypto", "amount": 10})
+    res = client.post("/api/transactions", json={"date": today().isoformat(), "type": "expense", "category": "Crypto", "amount": 10})
     assert res.status_code == 422
 
 
@@ -101,7 +101,7 @@ def test_summary_rule_based_fallback(client):
 # ── Goals ────────────────────────────────────────────────────────────────────
 
 def future(days):
-    return (date.today() + timedelta(days=days)).isoformat()
+    return (today() + timedelta(days=days)).isoformat()
 
 
 def test_goal_on_track_depends_on_capacity():
@@ -157,13 +157,13 @@ def test_legacy_records_are_migrated(fake_db):
 
 def test_smart_savings_ignores_half_logged_current_month(client):
     import calendar
-    today = date.today()
-    if today.day >= calendar.monthrange(today.year, today.month)[1] - 1:
+    now = today()
+    if now.day >= calendar.monthrange(now.year, now.month)[1] - 1:
         return  # near month end the current month counts as complete
     for i in range(4, 0, -1):
         add_month(client, shift_period(current_period(), -i), expenses=dict(MONTHLY, Shopping=15000))
-    client.post("/api/transactions", json={"date": today.isoformat(), "type": "income", "amount": 70000})
-    client.post("/api/transactions", json={"date": today.isoformat(), "type": "expense", "category": "Food", "amount": 300})
+    client.post("/api/transactions", json={"date": now.isoformat(), "type": "income", "amount": 70000})
+    client.post("/api/transactions", json={"date": now.isoformat(), "type": "expense", "category": "Food", "amount": 300})
     body = client.get("/api/premium/smart-savings").json()
     from app.ml.common import period_label
     assert period_label(shift_period(current_period(), -1)) in body["summary"]

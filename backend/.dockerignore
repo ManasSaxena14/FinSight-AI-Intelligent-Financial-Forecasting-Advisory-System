@@ -7,6 +7,4 @@ __pycache__/
 .env.*
 !.env.example
 tests/
-evals/results/
-data/charts/
 data/.rag_cache/

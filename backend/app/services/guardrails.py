@@ -23,7 +23,7 @@ _PATTERNS: list[tuple[str, re.Pattern, str]] = [
     ("email", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b"), "[email]"),
     ("pan", re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b"), "[PAN]"),
     ("aadhaar", re.compile(r"\b\d{4}[ -]?\d{4}[ -]?\d{4}\b"), "[Aadhaar]"),
-    ("card", re.compile(r"\b(?:\d[ -]?){13,19}\b"), "[card number]"),
+    ("card", re.compile(r"\b\d(?:[ -]?\d){12,18}\b"), "[card number]"),
     ("account", re.compile(r"\b(?:a/?c|acct|account)(?:\s*(?:no\.?|number))?[\s:#-]*[xX*]*\d{6,18}\b", re.I), "[account number]"),
     ("ifsc", re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b"), "[IFSC]"),
     ("phone", re.compile(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)"), "[phone]"),

@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from app.ai.categorize import build_history_map, categorize
-from app.ml.common import EXPENSE_COLS, clean_expenses, period_label
+from app.ml.common import EXPENSE_COLS, clean_expenses, period_label, today
 from app.rag.knowledge_base import get_knowledge_base
 from app.rag.search import BM25
 from app.services import ai_insights, conversations
@@ -238,6 +238,8 @@ async def _plan_goal(ctx: ToolContext, args: dict) -> ToolResult:
         return ToolResult({"error": f"No goal matching '{args.get('goal_name')}'. Ask the user which goal, or use list_goals."})
     plan = await ai_insights.goal_plan(ctx.db, ctx.user_id, match["_id"], args.get("monthly_contribution"))
     compact = {k: v for k, v in plan.items() if k != "fan"}
+    if "name" in compact:
+        compact["name"] = neutralise(compact["name"], 80)
     return ToolResult(compact, {"type": "goal_plan", "data": plan})
 
 
@@ -248,7 +250,9 @@ async def _explain(ctx: ToolContext, args: dict) -> ToolResult:
 
 async def _recurring(ctx: ToolContext, args: dict) -> ToolResult:
     result = await ai_insights.recurring(ctx.db, ctx.user_id)
-    return ToolResult(result, {"type": "recurring", "data": result} if result["items"] else None)
+    # The card shows the user's own text; the copy sent to the model is redacted.
+    safe = {**result, "items": [{**item, "merchant": neutralise(item["merchant"], 60)} for item in result["items"]]}
+    return ToolResult(safe, {"type": "recurring", "data": result} if result["items"] else None)
 
 
 async def _budget(ctx: ToolContext, args: dict) -> ToolResult:
@@ -259,7 +263,7 @@ async def _budget(ctx: ToolContext, args: dict) -> ToolResult:
 
 async def _propose_transactions(ctx: ToolContext, args: dict) -> ToolResult:
     history = build_history_map(await ai_insights.recent_transactions(ctx.db, ctx.user_id))
-    today = date.today()
+    now = today()
     clean = []
     for raw in (args.get("transactions") or [])[:20]:
         try:
@@ -270,10 +274,10 @@ async def _propose_transactions(ctx: ToolContext, args: dict) -> ToolResult:
             continue
         tx_type = "income" if raw.get("type") == "income" else "expense"
         try:
-            d = date.fromisoformat(raw.get("date") or today.isoformat())
+            d = date.fromisoformat(raw.get("date") or now.isoformat())
         except ValueError:
-            d = today
-        d = min(d, today)
+            d = now
+        d = min(d, now)
         merchant = (raw.get("merchant") or "").strip()[:40] or None
         category = raw.get("category")
         if tx_type == "income":
@@ -294,7 +298,7 @@ async def _propose_goal(ctx: ToolContext, args: dict) -> ToolResult:
         when = date.fromisoformat(args.get("target_date"))
     except (TypeError, ValueError):
         return ToolResult({"error": "Need a numeric target_amount and a YYYY-MM-DD target_date."})
-    if target <= 0 or when <= date.today():
+    if target <= 0 or when <= today():
         return ToolResult({"error": "Target must be positive and the date in the future."})
     goal = {"name": (args.get("name") or "New goal")[:100], "target_amount": round(target, 2), "target_date": when.isoformat()}
     return ToolResult({"proposed_goal": goal, "status": "awaiting user confirmation in the app — not saved yet"},

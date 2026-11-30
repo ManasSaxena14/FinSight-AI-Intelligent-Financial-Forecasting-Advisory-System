@@ -15,12 +15,13 @@ from datetime import date, datetime, timedelta, timezone
 from statistics import median
 
 from app.ml.budgets import budget_status, suggest_budget
-from app.ml.common import EXPENSE_COLS, clean_expenses, current_period, period_label
+from app.ml.common import EXPENSE_COLS, clean_expenses, current_period, period_label, today as today_ist
 from app.ml.explain import explain_change
 from app.ml.goal_planner import months_left, plan_goal
 from app.ml.insights import build_insights, split_in_progress
 from app.ml.recurring import detect_recurring
 from app.services import llm
+from app.services.guardrails import redact_pii
 from app.services.financial_logic import calculate_health_score
 from app.services.ledger import get_history
 
@@ -36,7 +37,7 @@ class NoData(Exception):
 # ── Data access ────────────────────────────────────────────────────────────
 
 async def recent_transactions(db, user_id: str, days: int = 400, limit: int = 2000) -> list[dict]:
-    since = (date.today() - timedelta(days=days)).isoformat()
+    since = (today_ist() - timedelta(days=days)).isoformat()
     cursor = db["transactions"].find({"user_id": user_id}).sort("date", -1).limit(limit)
     return [tx async for tx in cursor if tx.get("date", "") >= since]
 
@@ -88,7 +89,7 @@ async def budget_progress(db, user_id: str) -> dict | None:
     budgets = await get_budgets(db, user_id)
     if not budgets:
         return None
-    today = date.today()
+    today = today_ist()
     period = current_period()
     spent = {c: 0.0 for c in EXPENSE_COLS}
     async for tx in db["transactions"].find({"user_id": user_id, "period": period, "type": "expense"}):
@@ -127,7 +128,7 @@ async def goal_plan(db, user_id: str, goal_id: str, planned: float | None = None
             continue
         remaining = max(0.0, float(other["target_amount"]) - float(other.get("current_savings", 0)))
         try:
-            days = (date.fromisoformat(other["target_date"]) - date.today()).days
+            days = (date.fromisoformat(other["target_date"]) - today_ist()).days
         except ValueError:
             continue
         if days > 0 and remaining > 0:
@@ -226,23 +227,24 @@ async def nudges(db, user_id: str) -> list[dict]:
             out.append({"kind": "budget", "severity": "info", "title": f"{row['category']} is running hot",
                         "message": f"At this pace you'll pass your ₹{row['budget']:,.0f} {row['category']} budget before month end."})
     rec = await recurring(db, user_id)
-    soon = date.today() + timedelta(days=3)
+    today = today_ist()
+    soon = today + timedelta(days=3)
     for item in rec["items"]:
-        if item["status"] == "active" and date.today() <= date.fromisoformat(item["next_expected"]) <= soon:
+        if item["status"] == "active" and today <= date.fromisoformat(item["next_expected"]) <= soon:
             out.append({"kind": "recurring", "severity": "info", "title": f"{item['merchant']} charge due",
                         "message": f"About ₹{item['typical_amount']:,.0f} is expected around {item['next_expected']}."})
     return out
 
 
 async def weekly_digest(db, user_id: str, refresh: bool = False) -> dict:
-    week = iso_week(date.today())
+    week = iso_week(today_ist())
     if not refresh:
         cached = await db["digests"].find_one({"user_id": user_id, "week": week})
         if cached:
             cached.pop("_id", None)
             return cached
 
-    today = date.today()
+    today = today_ist()
     start = today - timedelta(days=6)
     txs = await recent_transactions(db, user_id, days=200)
     week_all = [t for t in txs if t["type"] == "expense" and t["date"] >= start.isoformat()]
@@ -290,7 +292,7 @@ async def weekly_digest(db, user_id: str, refresh: bool = False) -> dict:
         digest["summary"] = await llm.complete([{"role": "user", "content": (
             "Write a friendly 3-sentence weekly money digest for this user in India from these facts only. "
             "Compare the week with a typical week, call out the biggest spend, and end with one specific suggestion. "
-            f"{language_instruction(lang if lang != 'auto' else 'en')}\nFACTS: {facts}")}], temperature=0.5, max_tokens=700)
+            f"{language_instruction(lang if lang != 'auto' else 'en')}\nFACTS: {redact_pii(facts)}")}], temperature=0.5, max_tokens=700)
         digest["source"] = "llm"
     except llm.LLMUnavailable:
         if typical_week:

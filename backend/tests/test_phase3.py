@@ -7,7 +7,7 @@ import pytest
 from app.ai.categorize import build_history_map, categorize
 from app.ai.parsers import parse_csv_statement, parse_date, parse_free_text, parse_pdf_text, parse_sms
 from app.ml.budgets import budget_status, suggest_budget
-from app.ml.common import current_period, shift_period
+from app.ml.common import current_period, shift_period, today
 from app.ml.explain import explain_change
 from app.ml.goal_planner import plan_goal
 from app.ml.recurring import detect_recurring
@@ -107,7 +107,7 @@ def test_budget_status_pace():
 
 
 def test_goal_planner_probabilities_are_sensible():
-    target = (date.today() + timedelta(days=365)).isoformat()
+    target = (today() + timedelta(days=365)).isoformat()
     easy = plan_goal(60000, 0, target, monthly_savings_mean=20000, monthly_savings_std=3000)
     hard = plan_goal(600000, 0, target, monthly_savings_mean=20000, monthly_savings_std=3000)
     assert easy["probability"] > 0.95 and easy["status"] == "likely"
@@ -251,7 +251,7 @@ def test_explain_change_and_goal_plan_endpoints(client):
     explain = client.get("/api/ai/explain-change").json()
     assert explain["narrative"] is None and "drivers" in explain
     goal = client.post("/api/premium/goals", json={
-        "name": "Laptop", "target_amount": 90000, "target_date": (date.today() + timedelta(days=200)).isoformat()}).json()
+        "name": "Laptop", "target_amount": 90000, "target_date": (today() + timedelta(days=200)).isoformat()}).json()
     plan = client.get(f"/api/ai/goals/{goal['id']}/plan").json()
     assert 0 <= plan["probability"] <= 1 and plan["fan"]
 

@@ -13,8 +13,6 @@ from app.ml.insights import build_insights
 from app.services.guardrails import neutralise, redact_pii
 from app.services.ledger import get_history
 
-DISCLAIMER = "This is general education, not personalised investment, tax or legal advice."
-
 SYSTEM_PROMPT = """You are FinSight AI's financial assistant for users in India.
 
 Rules:

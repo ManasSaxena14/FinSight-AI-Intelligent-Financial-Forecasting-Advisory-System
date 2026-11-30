@@ -89,11 +89,10 @@ async def add_transactions_batch(req: TransactionBatchCreate, current_user: dict
     for item in req.transactions:
         tx = new_transaction(user_id, item.date, item.type, item.category or "", item.amount, item.merchant, item.note,
                              source=req.source)
-        key = dedupe_key(tx)
-        if req.skip_duplicates and key in existing:
+        # Compared with saved entries only: two identical rows in one batch can both be real.
+        if req.skip_duplicates and dedupe_key(tx) in existing:
             skipped += 1
             continue
-        existing.add(key)
         docs.append(tx)
     if docs:
         await db["transactions"].insert_many(docs)
