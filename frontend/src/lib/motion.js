@@ -1,55 +1,66 @@
+import { useEffect } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SplitText } from 'gsap/SplitText';
-import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
-import { useGSAP } from '@gsap/react';
 
-gsap.registerPlugin(ScrollTrigger, SplitText, DrawSVGPlugin, useGSAP);
+gsap.registerPlugin(ScrollTrigger);
 
-gsap.defaults({ ease: 'expo.out', duration: 0.9 });
+gsap.defaults({ ease: 'power3.out', duration: 0.28 });
 
-// Dev-only handle for inspecting/forcing animations from the console.
-if (import.meta.env.DEV) window.gsap = gsap;
-
-export { gsap, ScrollTrigger, SplitText, useGSAP };
+export { gsap, ScrollTrigger };
 
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** Fade/rise every `[data-reveal]` inside `scope`, staggered, as it scrolls into view. */
-export function revealChildren(scope, { y = 28, stagger = 0.07, start = 'top 88%' } = {}) {
-  const items = gsap.utils.toArray('[data-reveal]', scope);
-  if (!items.length) return;
-  if (prefersReducedMotion()) {
-    gsap.set(items, { opacity: 1, y: 0 });
-    return;
-  }
-  gsap.set(items, { opacity: 0, y });
-  ScrollTrigger.batch(items, {
-    start,
-    once: true,
-    onEnter: (batch) => gsap.to(batch, { opacity: 1, y: 0, stagger, duration: 1, overwrite: true }),
-  });
+const EXPO = 'cubic-bezier(0.16, 1, 0.3, 1)';
+
+/**
+ * Play an entrance on every `[data-reveal]` in `scope` the first time it comes
+ * into view. Elements are visible by default and only animate on arrival, so a
+ * missed trigger can never leave content hidden. Returns a cleanup function.
+ */
+export function revealChildren(scope, { y = 30 } = {}) {
+  if (!scope || prefersReducedMotion() || typeof IntersectionObserver === 'undefined') return () => {};
+  const items = [...scope.querySelectorAll('[data-reveal]')].filter((el) => !el.dataset.revealed);
+  let batch = 0;
+  let last = 0;
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      const el = entry.target;
+      io.unobserve(el);
+      el.dataset.revealed = '1';
+      const now = performance.now();
+      batch = now - last < 80 ? batch + 1 : 0;
+      last = now;
+      el.animate(
+        [{ opacity: 0, transform: `translateY(${y}px) scale(0.985)`, filter: 'blur(8px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+        { duration: 820, delay: Math.min(batch, 5) * 70, easing: EXPO, fill: 'backwards' },
+      );
+    });
+  }, { threshold: 0.02 });
+  items.forEach((el) => io.observe(el));
+  return () => io.disconnect();
 }
 
-/** Split a heading into lines/words and slide them up from a mask. */
-export function splitReveal(target, { delay = 0, stagger = 0.06 } = {}) {
-  if (!target) return null;
-  if (prefersReducedMotion()) return null;
-  const split = SplitText.create(target, { type: 'lines,words', mask: 'lines', linesClass: 'pb-[0.08em]' });
-  // background-clip:text gradients don't reach the new word wrappers; re-apply per word.
-  split.words.forEach((word) => {
-    const gradient = word.parentElement?.closest('.text-gold-gradient');
-    if (gradient) word.classList.add('text-gold-gradient', 'pr-[0.06em]');
-  });
-  gsap.from(split.words, { yPercent: 110, opacity: 0, duration: 1.1, stagger, delay });
-  return split;
+/** Arm `.seq` blocks in `scope` and play their children in order on arrival. */
+export function playSequences(scope) {
+  if (!scope || prefersReducedMotion() || typeof IntersectionObserver === 'undefined') return () => {};
+  const items = [...scope.querySelectorAll('[data-seq]')];
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      e.target.classList.replace('seq-armed', 'seq-on');
+    });
+  }, { threshold: 0.2 });
+  items.forEach((el) => { el.classList.add('seq-armed'); io.observe(el); });
+  return () => { io.disconnect(); items.forEach((el) => el.classList.remove('seq-armed', 'seq-on')); };
 }
 
 /** Tween a number into an element's textContent using a formatter. */
-export function countUp(el, to, { from = 0, duration = 1.4, format = (v) => Math.round(v).toLocaleString('en-IN'), delay = 0 } = {}) {
+export function countUp(el, to, { from = 0, duration = 1.2, format = (v) => Math.round(v).toLocaleString('en-IN'), delay = 0 } = {}) {
   if (!el) return;
-  if (prefersReducedMotion() || !Number.isFinite(to)) {
+  if (prefersReducedMotion() || !Number.isFinite(to) || document.hidden) {
     el.textContent = format(to);
     return;
   }
@@ -58,43 +69,65 @@ export function countUp(el, to, { from = 0, duration = 1.4, format = (v) => Math
     v: to,
     duration,
     delay,
-    ease: 'power3.out',
-    onUpdate: () => {
-      el.textContent = format(state.v);
-    },
+    ease: 'expo.out',
+    onUpdate: () => { el.textContent = format(state.v); },
+    onComplete: () => { el.textContent = format(to); },
   });
 }
 
-/** Pointer-follow "magnetic" pull for buttons. Returns a cleanup fn. */
-export function magnetic(el, strength = 0.25) {
-  if (!el || prefersReducedMotion()) return () => {};
-  const xTo = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3.out' });
-  const yTo = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3.out' });
+/** A short sideways nudge that says "that did not go through". */
+export function nudge(el) {
+  if (!el || prefersReducedMotion()) return;
+  gsap.fromTo(el, { x: -6 }, { x: 0, duration: 0.45, ease: 'elastic.out(1, 0.4)', clearProps: 'transform' });
+}
+
+const finePointer = () => typeof window !== 'undefined' && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+
+/** Pull an element slightly toward the pointer. Returns a cleanup function. */
+export function magnetic(el, strength = 0.22) {
+  if (!el || prefersReducedMotion() || !finePointer()) return () => {};
+  const xTo = gsap.quickTo(el, 'x', { duration: 0.5 });
+  const yTo = gsap.quickTo(el, 'y', { duration: 0.5 });
   const move = (e) => {
     const r = el.getBoundingClientRect();
     xTo((e.clientX - (r.left + r.width / 2)) * strength);
     yTo((e.clientY - (r.top + r.height / 2)) * strength);
   };
-  const leave = () => {
-    xTo(0);
-    yTo(0);
-  };
+  const leave = () => { xTo(0); yTo(0); };
   el.addEventListener('pointermove', move);
   el.addEventListener('pointerleave', leave);
-  return () => {
-    el.removeEventListener('pointermove', move);
-    el.removeEventListener('pointerleave', leave);
-  };
+  return () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave); gsap.set(el, { clearProps: 'transform' }); };
 }
 
-/** Spotlight: write pointer position into CSS vars --mx/--my on the element. */
-export function spotlight(el) {
-  if (!el) return () => {};
+/** Lean an element in 3D toward the pointer. Returns a cleanup function. */
+export function tilt(el, max = 5) {
+  if (!el || prefersReducedMotion() || !finePointer()) return () => {};
+  gsap.set(el, { transformPerspective: 1200 });
+  const rx = gsap.quickTo(el, 'rotationX', { duration: 0.7 });
+  const ry = gsap.quickTo(el, 'rotationY', { duration: 0.7 });
   const move = (e) => {
     const r = el.getBoundingClientRect();
-    el.style.setProperty('--mx', `${e.clientX - r.left}px`);
-    el.style.setProperty('--my', `${e.clientY - r.top}px`);
+    ry(((e.clientX - r.left) / r.width - 0.5) * 2 * max);
+    rx(-((e.clientY - r.top) / r.height - 0.5) * 2 * max);
   };
+  const leave = () => { rx(0); ry(0); };
   el.addEventListener('pointermove', move);
-  return () => el.removeEventListener('pointermove', move);
+  el.addEventListener('pointerleave', leave);
+  return () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave); gsap.set(el, { clearProps: 'transform' }); };
+}
+
+/** One listener lights every panel edge near the pointer. */
+export function usePanelLight() {
+  useEffect(() => {
+    if (!finePointer()) return undefined;
+    const move = (e) => {
+      const el = e.target.closest?.('.panel, .lit');
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      el.style.setProperty('--my', `${e.clientY - r.top}px`);
+    };
+    document.addEventListener('pointermove', move, { passive: true });
+    return () => document.removeEventListener('pointermove', move);
+  }, []);
 }

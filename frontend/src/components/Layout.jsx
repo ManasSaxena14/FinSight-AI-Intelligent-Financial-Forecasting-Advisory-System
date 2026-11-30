@@ -8,21 +8,24 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { premiumService } from '../api/premiumService';
 import { cn } from '../lib/cn';
-import { gsap, prefersReducedMotion, ScrollTrigger } from '../lib/motion';
+import { gsap, prefersReducedMotion, usePanelLight } from '../lib/motion';
 import Chatbot from './Chatbot';
 import Logo from './Logo';
 
-const AmbientField = lazy(() => import('../three/AmbientField'));
+const PulliField = lazy(() => import('../three/PulliField'));
 
 const NAVIGATION = [
-  { name: 'Overview', href: '/', icon: LayoutDashboard },
-  { name: 'Add money', href: '/add-expense', icon: PlusCircle },
-  { name: 'Analytics', href: '/analytics', icon: LineChart },
-  { name: 'AI Advisor', href: '/advisor', icon: Bot, badge: 'AI' },
-  { name: 'Goals', href: '/goals', icon: Target },
-  { name: 'How it works', href: '/how-it-works', icon: HelpCircle },
-  { name: 'Membership', href: '/plans', icon: Crown },
+  { name: 'Overview', href: '/', icon: LayoutDashboard, tint: 'text-kesar' },
+  { name: 'Add money', href: '/add-expense', icon: PlusCircle, tint: 'text-link' },
+  { name: 'Analytics', href: '/analytics', icon: LineChart, tint: 'text-firozi' },
+  { name: 'AI Advisor', href: '/advisor', icon: Bot, tint: 'text-neel' },
+  { name: 'Goals', href: '/goals', icon: Target, tint: 'text-zari' },
+  { name: 'How it works', href: '/how-it-works', icon: HelpCircle, tint: 'text-pos' },
+  { name: 'Membership', href: '/plans', icon: Crown, tint: 'text-fg-muted' },
 ];
+
+// The five places people go daily, within thumb reach on phones.
+const TABS = [NAVIGATION[0], NAVIGATION[2], NAVIGATION[1], NAVIGATION[3], NAVIGATION[4]];
 
 const SEVERITY = {
   critical: { icon: AlertTriangle, color: 'text-neg' },
@@ -37,15 +40,15 @@ function useConfirmLogout() {
   return () =>
     toast((t) => (
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-fg">Sign out of FinSight?</p>
+        <p>Sign out of FinSight?</p>
         <div className="flex gap-2">
           <button
             onClick={() => { toast.dismiss(t.id); logout(); navigate('/welcome'); }}
-            className="h-8 flex-1 rounded-lg bg-neg/90 text-xs font-medium text-white hover:bg-neg"
+            className="btn-primary h-10 flex-1 rounded-ctl px-4 text-sm font-semibold"
           >
             Sign out
           </button>
-          <button onClick={() => toast.dismiss(t.id)} className="h-8 flex-1 rounded-lg border border-line text-xs text-fg-muted hover:text-fg">
+          <button onClick={() => toast.dismiss(t.id)} className="press h-10 flex-1 rounded-ctl px-4 text-sm font-medium text-white hover:bg-white/10">
             Cancel
           </button>
         </div>
@@ -57,21 +60,22 @@ function NavItems({ onNavigate }) {
   const location = useLocation();
   const listRef = useRef(null);
   const indicatorRef = useRef(null);
+  const placed = useRef(false);
 
   useLayoutEffect(() => {
     const active = listRef.current?.querySelector('[aria-current="page"]');
-    if (!active || !indicatorRef.current) {
-      gsap.to(indicatorRef.current, { opacity: 0, duration: 0.2 });
-      return;
-    }
-    gsap.to(indicatorRef.current, { y: active.offsetTop, height: active.offsetHeight, opacity: 1, duration: 0.6, ease: 'expo.out' });
+    const el = indicatorRef.current;
+    if (!el) return;
+    if (!active) { gsap.set(el, { opacity: 0 }); placed.current = false; return; }
+    const to = { y: active.offsetTop, height: active.offsetHeight, opacity: 1 };
+    if (placed.current && !prefersReducedMotion()) gsap.to(el, { ...to, duration: 0.5, ease: 'expo.out', overwrite: true });
+    else gsap.set(el, to);
+    placed.current = true;
   }, [location.pathname]);
 
   return (
-    <nav ref={listRef} className="relative space-y-0.5">
-      <span ref={indicatorRef} className="absolute left-0 right-0 top-0 rounded-xl border border-line-strong bg-white/[0.05] opacity-0">
-        <span className="absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full bg-brand-400 shadow-[0_0_10px_rgba(212,175,55,0.8)]" />
-      </span>
+    <nav ref={listRef} aria-label="Main" className="relative space-y-1">
+      <span ref={indicatorRef} aria-hidden="true" className="absolute left-0 right-0 top-0 rounded-ctl bg-brand-400 opacity-0 shadow-[0_8px_28px_-10px_rgb(230_199_136/0.6)]" />
       {NAVIGATION.map((item) => (
         <NavLink
           key={item.href}
@@ -79,15 +83,14 @@ function NavItems({ onNavigate }) {
           end={item.href === '/'}
           onClick={onNavigate}
           className={({ isActive }) =>
-            cn('relative z-10 flex h-10 items-center gap-3 rounded-xl px-3 text-sm transition-colors',
-              isActive ? 'text-fg' : 'text-fg-muted hover:text-fg')
+            cn('press group relative z-10 flex h-11 items-center gap-3 rounded-ctl px-3.5 text-[15px]',
+              isActive ? 'font-semibold text-deep-950' : 'text-fg-muted hover:text-fg')
           }
         >
           {({ isActive }) => (
             <>
-              <item.icon className={cn('h-[18px] w-[18px]', isActive ? 'text-brand-300' : 'text-fg-faint')} strokeWidth={1.75} />
-              <span className="flex-1">{item.name}</span>
-              {item.badge && <span className="rounded-md border border-ai/30 bg-ai/10 px-1.5 text-[10px] font-medium text-ai">{item.badge}</span>}
+              <item.icon className={cn('h-[19px] w-[19px] transition-transform duration-300 group-hover:scale-115', !isActive && item.tint)} strokeWidth={1.9} aria-hidden="true" />
+              {item.name}
             </>
           )}
         </NavLink>
@@ -101,25 +104,24 @@ function SidebarContent({ onNavigate }) {
   const confirmLogout = useConfirmLogout();
   return (
     <div className="flex h-full flex-col">
-      <Link to="/" onClick={onNavigate} className="px-5 pb-6 pt-6" aria-label="FinSight AI overview">
-        <Logo size={36} tagline />
+      <Link to="/" onClick={onNavigate} className="mx-3 mb-6 mt-5 w-fit rounded-ctl px-2 py-1.5" aria-label="FinSight AI overview">
+        <Logo size={38} tagline />
       </Link>
       <div className="flex-1 overflow-y-auto px-3">
-        <p className="eyebrow px-3 pb-2">Menu</p>
         <NavItems onNavigate={onNavigate} />
       </div>
-      <div className="m-3 flex items-center gap-3 rounded-2xl border border-line bg-white/[0.02] p-3">
-        <Link to="/profile" onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-300 to-brand-600 text-sm font-semibold text-ink-950">
+      <div className="flex items-center gap-2 border-t border-line p-3">
+        <Link to="/profile" onClick={onNavigate} className="press flex min-w-0 flex-1 items-center gap-3 rounded-ctl p-2 hover:bg-sunk-2">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sunk-2 font-semibold text-fg">
             {(user?.name || user?.email || 'U').charAt(0).toUpperCase()}
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm text-fg">{user?.name || 'Member'}</p>
-            <p className="truncate text-[11px] text-fg-faint">{user?.email}</p>
-          </div>
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-[15px] font-medium text-fg">{user?.name || 'Member'}</span>
+            <span className="block truncate text-[13px] text-fg-faint">{user?.email}</span>
+          </span>
         </Link>
-        <button onClick={confirmLogout} title="Sign out" className="grid h-8 w-8 place-items-center rounded-lg text-fg-faint hover:bg-white/5 hover:text-fg">
-          <LogOut className="h-4 w-4" />
+        <button onClick={confirmLogout} title="Sign out" aria-label="Sign out" className="press grid h-11 w-11 shrink-0 place-items-center rounded-ctl text-fg-muted hover:bg-sunk-2 hover:text-fg">
+          <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -130,7 +132,6 @@ function Notifications() {
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
-  const panelRef = useRef(null);
   const wrapRef = useRef(null);
 
   useEffect(() => {
@@ -142,13 +143,6 @@ function Notifications() {
     window.addEventListener('expenses:updated', load);
     return () => window.removeEventListener('expenses:updated', load);
   }, []);
-
-  useLayoutEffect(() => {
-    if (open && panelRef.current) {
-      gsap.fromTo(panelRef.current, { opacity: 0, y: -8, scale: 0.98 }, { opacity: 1, y: 0, scale: 1, duration: 0.4 });
-      gsap.from(panelRef.current.querySelectorAll('li'), { opacity: 0, x: 10, stagger: 0.04, duration: 0.5, delay: 0.05 });
-    }
-  }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -163,32 +157,30 @@ function Notifications() {
     <div ref={wrapRef} className="relative">
       <button
         onClick={() => { setOpen((o) => !o); setUnread(0); }}
-        className="relative grid h-9 w-9 place-items-center rounded-xl border border-line bg-white/[0.02] text-fg-muted hover:text-fg"
-        aria-label="Notifications"
+        className="press relative grid h-11 w-11 place-items-center rounded-ctl text-fg-muted hover:bg-sunk-2 hover:text-fg"
+        aria-label={unread > 0 ? `Notifications, ${unread} new` : 'Notifications'}
+        aria-expanded={open}
       >
-        <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} />
+        <Bell className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand-400 px-1 text-[10px] font-semibold text-ink-950">
+          <span className="num absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand-400 px-1 text-xs font-semibold text-deep-950">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
       </button>
       {open && (
-        <div ref={panelRef} className="panel absolute right-0 z-50 mt-2 w-[min(92vw,380px)] origin-top-right overflow-hidden !bg-ink-850/95">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <p className="text-sm font-medium">Notifications</p>
-            <span className="text-xs text-fg-faint">{items.length}</span>
-          </div>
+        <div className="panel floating pop-in absolute right-0 z-50 mt-2 w-[min(calc(100vw-2rem),400px)] origin-top-right overflow-hidden">
+          <p className="flex items-center justify-between border-b border-line px-5 py-3.5 font-semibold">Notifications <span className="num font-normal text-fg-faint">{items.length}</span></p>
           <ul className="max-h-[60vh] divide-y divide-line overflow-y-auto">
-            {items.length === 0 && <li className="px-4 py-8 text-center text-sm text-fg-faint">You're all caught up.</li>}
+            {items.length === 0 && <li className="px-5 py-8 text-fg-muted">You're all caught up.</li>}
             {items.map((n) => {
               const s = SEVERITY[n.severity] || SEVERITY.info;
               return (
-                <li key={n.id} className="flex gap-3 px-4 py-3.5">
-                  <s.icon className={cn('mt-0.5 h-4 w-4 shrink-0', s.color)} strokeWidth={1.75} />
+                <li key={n.id} className="flex gap-3 px-5 py-4">
+                  <s.icon className={cn('mt-0.5 h-[18px] w-[18px] shrink-0', s.color)} strokeWidth={2} aria-hidden="true" />
                   <div>
-                    <p className="text-[13px] font-medium text-fg">{n.title}</p>
-                    <p className="mt-0.5 text-[13px] leading-relaxed text-fg-muted">{n.message}</p>
+                    <p className="text-[15px] font-semibold text-fg">{n.title}</p>
+                    <p className="mt-0.5 text-[15px] leading-relaxed text-fg-muted">{n.message}</p>
                   </div>
                 </li>
               );
@@ -203,51 +195,45 @@ function Notifications() {
 export default function Layout() {
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const contentRef = useRef(null);
   const drawerRef = useRef(null);
+  usePanelLight();
   const current = NAVIGATION.find((n) => (n.href === '/' ? location.pathname === '/' : location.pathname.startsWith(n.href)));
 
-  // Route transition: content rises out of a soft blur.
-  useLayoutEffect(() => {
-    window.scrollTo({ top: 0 });
-    const refresh = setTimeout(() => ScrollTrigger.refresh(), 400);
-    if (!prefersReducedMotion() && contentRef.current) {
-      gsap.fromTo(contentRef.current, { opacity: 0, y: 18, filter: 'blur(6px)' },
-        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8, clearProps: 'filter,transform' });
-    }
-    return () => clearTimeout(refresh);
-  }, [location.pathname]);
+  useLayoutEffect(() => { window.scrollTo({ top: 0 }); }, [location.pathname]);
 
   useLayoutEffect(() => {
-    if (drawerOpen && drawerRef.current) {
-      gsap.fromTo(drawerRef.current, { x: '-100%' }, { x: '0%', duration: 0.55 });
+    if (drawerOpen && drawerRef.current && !prefersReducedMotion()) {
+      gsap.fromTo(drawerRef.current, { xPercent: -100 }, { xPercent: 0, duration: 0.34, ease: 'power4.out' });
     }
   }, [drawerOpen]);
 
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    drawerRef.current?.querySelector('button')?.focus();
+    const esc = (e) => e.key === 'Escape' && setDrawerOpen(false);
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [drawerOpen]);
+
   return (
-    <div className="relative flex min-h-dvh bg-ink-900 text-fg">
-      {/* Background: aurora gradients + 3D data dust */}
-      <div className="pointer-events-none fixed inset-0 z-0">
-        <div className="absolute -left-[20%] -top-[30%] h-[70vh] w-[70vw] rounded-full bg-brand-500/[0.07] blur-[140px]" />
-        <div className="absolute -bottom-[30%] -right-[10%] h-[60vh] w-[60vw] rounded-full bg-ai/[0.06] blur-[160px]" />
-        <Suspense fallback={null}>
-          <AmbientField className="absolute inset-0" />
-        </Suspense>
-        <div className="bg-grid absolute inset-0 opacity-60" />
+    <div className="flex min-h-dvh bg-ground text-fg">
+      <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-ctl focus:bg-brand-400 focus:px-4 focus:py-2 focus:text-deep-950">Skip to content</a>
+
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
+        <div className="absolute inset-0" style={{ background: 'radial-gradient(50% 45% at 85% 0%, var(--glow-jamun), transparent 70%), radial-gradient(40% 40% at 30% 100%, var(--glow-firozi), transparent 70%)' }} />
+        <Suspense fallback={null}><PulliField className="absolute inset-0" /></Suspense>
       </div>
 
-      {/* Desktop sidebar */}
-      <aside className="sticky top-0 z-20 hidden h-dvh w-64 shrink-0 border-r border-line bg-ink-900/60 backdrop-blur-2xl lg:block">
+      <aside className="sticky top-0 z-20 hidden h-dvh w-[17rem] shrink-0 border-r border-line bg-surface lg:block">
         <SidebarContent />
       </aside>
 
-      {/* Mobile drawer */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <button aria-label="Close menu" onClick={() => setDrawerOpen(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-          <aside ref={drawerRef} className="relative h-full w-[82vw] max-w-xs border-r border-line bg-ink-900">
-            <button onClick={() => setDrawerOpen(false)} className="absolute right-3 top-6 grid h-8 w-8 place-items-center rounded-lg text-fg-muted" aria-label="Close menu">
-              <X className="h-4 w-4" />
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <button aria-label="Close menu" tabIndex={-1} onClick={() => setDrawerOpen(false)} className="absolute inset-0 cursor-default bg-deep-950/60" style={{ animation: 'fade-in 200ms ease both' }} />
+          <aside ref={drawerRef} className="relative h-full w-[84vw] max-w-xs border-r border-line bg-surface">
+            <button onClick={() => setDrawerOpen(false)} className="press absolute right-3 top-5 z-10 grid h-11 w-11 place-items-center rounded-ctl text-fg-muted hover:bg-sunk-2" aria-label="Close menu">
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
             <SidebarContent onNavigate={() => setDrawerOpen(false)} />
           </aside>
@@ -255,32 +241,38 @@ export default function Layout() {
       )}
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-ink-900/60 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
-          <button onClick={() => setDrawerOpen(true)} className="grid h-9 w-9 place-items-center rounded-xl border border-line text-fg-muted lg:hidden" aria-label="Open menu">
-            <Menu className="h-[18px] w-[18px]" />
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-line bg-ground/80 px-4 backdrop-blur-xl sm:px-6 lg:px-10">
+          <button onClick={() => setDrawerOpen(true)} className="press -ml-2 grid h-11 w-11 place-items-center rounded-ctl text-fg hover:bg-sunk-2 lg:hidden" aria-label="Open menu">
+            <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
-          <div className="flex min-w-0 items-center gap-2 text-sm">
-            <span className="hidden text-fg-faint sm:inline">FinSight</span>
-            <span className="hidden text-fg-faint sm:inline">/</span>
-            <span className="truncate text-fg">{current?.name || (location.pathname === '/profile' ? 'Profile' : '')}</span>
-          </div>
-          <div className="ml-auto flex items-center gap-2">
-            <Link to="/add-expense" className="hidden h-9 items-center gap-2 rounded-xl border border-line bg-white/[0.02] px-3 text-[13px] text-fg-muted hover:text-fg sm:flex">
-              <PlusCircle className="h-4 w-4" strokeWidth={1.75} /> Add
-            </Link>
+          <span className="truncate font-semibold text-fg">{current?.name || (location.pathname === '/profile' ? 'Profile' : '')}</span>
+          <div className="ml-auto flex items-center gap-1">
+            {location.pathname !== '/add-expense' && <Link to="/add-expense" className="press mr-1 hidden h-10 items-center gap-2 rounded-ctl btn-primary px-4 text-[15px] font-semibold sm:flex">
+              <PlusCircle className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" /> Add money
+            </Link>}
             <Notifications />
-            <Link to="/profile" className="grid h-9 w-9 place-items-center rounded-xl border border-line bg-white/[0.02] text-fg-muted hover:text-fg" aria-label="Profile">
-              <User className="h-[18px] w-[18px]" strokeWidth={1.75} />
+            <Link to="/profile" className="press grid h-11 w-11 place-items-center rounded-ctl text-fg-muted hover:bg-sunk-2 hover:text-fg" aria-label="Profile">
+              <User className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
             </Link>
           </div>
         </header>
 
-        <main className="relative flex-1 overflow-x-clip">
-          <div ref={contentRef} className="mx-auto w-full max-w-[1280px] px-4 pb-28 pt-8 sm:px-6 lg:px-10 lg:pt-10">
+        <main id="content" className="flex-1 overflow-x-clip">
+          <div key={location.pathname} className="page-in mx-auto w-full max-w-[1320px] px-4 pb-40 pt-6 sm:px-6 lg:px-10 lg:pb-24 lg:pt-9">
             <Outlet />
           </div>
         </main>
       </div>
+
+      <nav aria-label="Quick" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {TABS.map((item) => (
+          <NavLink key={item.href} to={item.href} end={item.href === '/'}
+            className={({ isActive }) => cn('press flex h-16 flex-col items-center justify-center gap-1 text-[13px]', isActive ? 'font-semibold text-link' : 'text-fg-faint')}>
+            <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} aria-hidden="true" />
+            {{ '/add-expense': 'Add', '/advisor': 'Advisor' }[item.href] || item.name}
+          </NavLink>
+        ))}
+      </nav>
 
       {location.pathname !== '/advisor' && <Chatbot />}
     </div>

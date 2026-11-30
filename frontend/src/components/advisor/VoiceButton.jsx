@@ -7,7 +7,7 @@ import { cn } from '../../lib/cn';
 const MAX_SECONDS = 60;
 
 /** Hold-free voice input: tap to record, tap to stop; the transcript goes to onText. */
-export default function VoiceButton({ onText, language, className, size = 'h-9 w-9' }) {
+export default function VoiceButton({ onText, language, className, size = 'h-11 w-11' }) {
   const [state, setState] = useState('idle'); // idle | recording | working
   const [seconds, setSeconds] = useState(0);
   const recorderRef = useRef(null);
@@ -66,11 +66,10 @@ export default function VoiceButton({ onText, language, className, size = 'h-9 w
     <button type="button" onClick={state === 'recording' ? stop : start} disabled={state === 'working'}
       title={state === 'recording' ? 'Stop recording' : 'Speak (English, Hindi or Hinglish)'}
       aria-label={state === 'recording' ? 'Stop recording' : 'Voice input'}
-      className={cn('relative grid shrink-0 place-items-center rounded-xl transition', size,
-        state === 'recording' ? 'bg-neg/15 text-neg' : 'text-fg-faint hover:bg-white/[0.05] hover:text-fg', className)}>
-      {state === 'recording' && <span className="absolute inset-0 animate-ping rounded-xl bg-neg/20" />}
-      {state === 'working' ? <Loader2 className="h-4 w-4 animate-spin" /> : state === 'recording' ? <Square className="h-3.5 w-3.5" /> : <Mic className="h-4 w-4" />}
-      {state === 'recording' && <span className="num absolute -top-2 right-0 rounded bg-neg px-1 text-[9px] text-white">{seconds}s</span>}
+      className={cn('press relative grid shrink-0 place-items-center rounded-[0.6rem]', size,
+        state === 'recording' ? 'bg-neg/15 text-neg' : 'text-fg-faint hover:bg-sunk hover:text-fg', className)}>
+      {state === 'working' ? <Loader2 className="h-4 w-4 animate-spin" /> : state === 'recording' ? <Square className="h-3.5 w-3.5" /> : <Mic className="h-5 w-5" />}
+      {state === 'recording' && <span className="num absolute -right-1 -top-2 rounded-full bg-neg px-1.5 text-xs text-white">{seconds}s</span>}
     </button>
   );
 }

@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import AuthShell from '../components/AuthShell';
 import { Button, Field } from '../components/ui';
-import { gsap } from '../lib/motion';
+import { nudge } from '../lib/motion';
 
 export default function Register() {
   const [name, setName] = useState('');
@@ -32,8 +31,8 @@ export default function Register() {
       toast.success('Account created');
       setLeaving(true);
     } else {
-      setError(typeof result.message === 'string' ? result.message : 'Could not create your account.');
-      gsap.fromTo(formRef.current, { x: -8 }, { x: 0, duration: 0.6, ease: 'elastic.out(1, 0.3)' });
+      setError(result.message);
+      nudge(formRef.current);
     }
   };
 
@@ -43,19 +42,18 @@ export default function Register() {
       onLeft={() => navigate('/')}
       title="Create your account"
       subtitle="Free to start. Your data stays yours."
-      footer={<>Already have an account? <Link to="/login" className="text-brand-300 hover:text-brand-200">Sign in</Link></>}
+      footer={<>Already have an account? <Link to="/login" className="link font-medium">Sign in</Link></>}
     >
-      <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
+      <form ref={formRef} onSubmit={handleSubmit} className="space-y-5">
         <Field label="Name" name="name" autoComplete="name" required minLength={2} maxLength={50} value={name}
           onChange={(e) => setName(e.target.value)} placeholder="Your name" />
         <Field label="Email" name="email" type="email" autoComplete="email" required value={email}
           onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
         <Field label="Password" name="password" type="password" autoComplete="new-password" required value={password}
           onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" />
-        {error && <p role="alert" className="rounded-xl border border-neg/30 bg-neg/10 px-3 py-2 text-sm text-neg">{error}</p>}
-        <Button type="submit" size="lg" className="relative w-full overflow-hidden" isLoading={isLoading || leaving} magnet>
-          <span data-sheen aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent" />
-          Create account <ArrowRight className="h-4 w-4" />
+        {error && <p role="alert" className="rounded-ctl bg-neg/10 px-3.5 py-2.5 text-[15px] text-neg">{error}</p>}
+        <Button type="submit" size="lg" className="w-full" isLoading={isLoading || leaving}>
+          Create account
         </Button>
       </form>
     </AuthShell>

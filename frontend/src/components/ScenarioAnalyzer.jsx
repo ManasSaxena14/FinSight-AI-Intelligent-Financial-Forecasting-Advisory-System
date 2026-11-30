@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Calculator, RotateCcw, Sparkles } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { aiService, apiError } from '../api/aiService';
 import { premiumService } from '../api/premiumService';
 import { CATEGORIES, CATEGORY_COLORS, inr, scoreTone } from '../lib/format';
 import { cn } from '../lib/cn';
-import { AnimatedNumber, Button, Panel, PanelHeader, Ring } from './ui';
+import { AnimatedNumber, Button, Panel, PanelHeader } from './ui';
+import { Strand } from './Kolam';
 
 /**
  * What-if planner: drag sliders, see savings update instantly, and get the
@@ -65,16 +66,15 @@ export default function ScenarioAnalyzer({ currentIncome = 0, currentExpenses = 
 
   return (
     <Panel data-reveal>
-      <PanelHeader icon={Calculator} title="What-if planner" subtitle="Drag a category and watch your savings and score respond."
+      <PanelHeader title="What-if planner" subtitle="Drag a category and watch your savings and score respond."
         action={<Button variant="ghost" size="sm" onClick={() => { setValues(baseline); setIncome(Math.round(currentIncome)); setSummary(''); }}><RotateCcw className="h-3.5 w-3.5" /> Reset</Button>} />
-      <form onSubmit={ask} className="mx-5 mt-5 flex items-center gap-2 rounded-2xl border border-ai/25 bg-ai/[0.04] p-1.5 pl-4 sm:mx-6">
-        <Sparkles className="h-4 w-4 shrink-0 text-ai" />
+      <form onSubmit={ask} className="mx-5 mt-5 well flex items-center gap-2 p-1.5 pl-4 sm:mx-6">
         <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={300}
-          placeholder="Try: “What if I move to a ₹25k flat and halve shopping?”" aria-label="Describe a what-if"
-          className="h-9 min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint" />
+          placeholder="What if I move to a ₹25k flat and halve shopping?" aria-label="Describe a what-if"
+          className="h-10 min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-faint" />
         <Button type="submit" size="sm" isLoading={asking} disabled={!question.trim()}>Ask</Button>
       </form>
-      {summary && <p className="mx-5 mt-2 text-xs text-fg-faint sm:mx-6">Applied: {summary}</p>}
+      {summary && <p className="mx-5 mt-2 text-sm text-fg-muted sm:mx-6">Applied: {summary}</p>}
       <div className="grid gap-8 p-5 sm:p-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-5">
           <label className="block">
@@ -90,10 +90,10 @@ export default function ScenarioAnalyzer({ currentIncome = 0, currentExpenses = 
             const changed = v !== baseline[c];
             return (
               <div key={c}>
-                <div className="mb-2 flex items-center justify-between text-[13px]">
+                <div className="mb-1 flex items-center justify-between text-[15px]">
                   <span className="flex items-center gap-2 text-fg-muted">
                     <span className="h-2 w-2 rounded-full" style={{ background: CATEGORY_COLORS[c] }} />{c}
-                    {changed && <span className={cn('num text-[11px]', v < baseline[c] ? 'text-pos' : 'text-neg')}>{v < baseline[c] ? '−' : '+'}{inr(Math.abs(v - baseline[c]))}</span>}
+                    {changed && <span className={cn('num text-sm', v < baseline[c] ? 'text-pos' : 'text-neg')}>{v < baseline[c] ? '−' : '+'}{inr(Math.abs(v - baseline[c]))}</span>}
                   </span>
                   <span className="num text-fg">{inr(v)}</span>
                 </div>
@@ -106,26 +106,24 @@ export default function ScenarioAnalyzer({ currentIncome = 0, currentExpenses = 
         </div>
 
         <div className="flex flex-col gap-4">
-          <div className="panel-inset p-5 text-center">
-            <p className="text-xs text-fg-faint">Projected monthly savings</p>
-            <p className={cn('num mt-2 text-4xl', savings >= 0 ? 'text-fg' : 'text-neg')}>
+          <div className="on-deep rounded-ctl bg-ground p-6">
+            <p className="text-[15px] text-fg-muted">Projected monthly savings</p>
+            <p className={cn('figure mt-3 text-[2.75rem]', savings >= 0 ? 'text-fg' : 'text-neg')}>
               <AnimatedNumber value={savings} format={inr} duration={0.6} />
             </p>
             <p className={cn('num mt-1.5 text-sm', delta > 0 ? 'text-pos' : delta < 0 ? 'text-neg' : 'text-fg-faint')}>
-              {delta === 0 ? 'Same as now' : `${inr(delta, { sign: true })} vs. now · ${inr(delta * 12, { sign: true })}/yr`}
+              {delta === 0 ? 'Same as now' : `${inr(delta, { sign: true })} vs now, ${inr(delta * 12, { sign: true })} a year`}
             </p>
           </div>
-          <div className="panel-inset flex items-center gap-5 p-5">
-            <Ring value={result?.projected_health_score ?? 0} size={84} stroke={7} color={tone.hex}>
-              <span className={cn('num text-xl', tone.text)}>{result?.projected_health_score ?? '—'}</span>
-            </Ring>
+          <div className="panel-inset p-5">
             <div>
-              <p className="text-xs text-fg-faint">Health score for this plan</p>
-              <p className="mt-1 text-sm text-fg-muted">{busy ? 'Recalculating…' : 'Rule-based, same as your dashboard'}</p>
+              <p className="flex items-baseline justify-between"><span className="text-[15px] text-fg-muted">Health score for this plan</span><span className={cn('figure text-3xl', tone.text)}>{result?.projected_health_score ?? '—'}</span></p>
+              <Strand value={result?.projected_health_score ?? 0} color={tone.hex} className="mt-2" label="Projected health score" />
+              <p className="mt-1.5 text-sm text-fg-faint">{busy ? 'Recalculating…' : 'Rule-based, same as your dashboard'}</p>
             </div>
           </div>
           {result?.advice && (
-            <p className="rounded-2xl border border-brand-500/20 bg-brand-500/[0.05] p-4 text-sm leading-relaxed text-fg-muted">{result.advice}</p>
+            <p className="rounded-ctl bg-kesar-deep p-4 text-[15px] leading-relaxed text-fg-muted">{result.advice}</p>
           )}
         </div>
       </div>

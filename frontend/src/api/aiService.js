@@ -10,6 +10,10 @@ export const advisorService = {
   feedback: async (conversationId, messageId, rating, comment) =>
     (await apiClient.post('/advisor/feedback', { conversation_id: conversationId, message_id: messageId, rating, comment })).data,
 
+  /** Remember that a proposal card was saved or dismissed. */
+  resolveCard: async (conversationId, messageId, cardIndex, status) =>
+    (await apiClient.post('/advisor/cards/status', { conversation_id: conversationId, message_id: messageId, card_index: cardIndex, status })).data,
+
   /** Streams agent events (meta, token, tool, card, sources, done) to onEvent. */
   chat: (message, conversationId, { onEvent, signal } = {}) =>
     streamEvents('/advisor/chat', { message, conversation_id: conversationId || undefined }, { onEvent, signal }),
@@ -48,7 +52,10 @@ export const aiService = {
     const payload = transactions.map(({ date, type, category, amount, merchant, note }) => ({
       date, type, category: type === 'income' ? undefined : category, amount: Number(amount), merchant: merchant || undefined, note: note || undefined,
     }));
-    const { data } = await apiClient.post('/transactions/batch', { transactions: payload, source });
+    // Ticking an entry flagged as a duplicate means "save it anyway".
+    const { data } = await apiClient.post('/transactions/batch', {
+      transactions: payload, source, skip_duplicates: !transactions.some((t) => t.duplicate),
+    });
     notifyExpensesUpdated();
     return data;
   },

@@ -1,19 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { CheckCircle2, ChevronDown, Clock, Dices, IndianRupee, Plus, Target, Trash2, X } from 'lucide-react';
+import { ChevronDown, Plus, Trash2, X } from 'lucide-react';
 import GoalPlanner from './GoalPlanner';
+import { apiError } from '../api/aiService';
 import { premiumService } from '../api/premiumService';
-import { inr, todayISO } from '../lib/format';
+import { CHART, dayLabel, inr, todayISO } from '../lib/format';
 import { cn } from '../lib/cn';
-import { gsap } from '../lib/motion';
-import { Badge, Button, EmptyState, Field, Meter, Panel, Ring, Skeleton, useCollapse } from './ui';
-
-const errorMessage = (err, fallback) => {
-  const detail = err?.response?.data?.detail;
-  if (typeof detail === 'string') return detail;
-  if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg.replace(/^Value error, /, '');
-  return fallback;
-};
+import { Badge, Button, EmptyState, Field, Panel, Skeleton, useCollapse } from './ui';
+import { Strand } from './Kolam';
 
 function NewGoalForm({ open, onClose, onCreated }) {
   const { ref, mounted } = useCollapse(open);
@@ -31,7 +25,7 @@ function NewGoalForm({ open, onClose, onCreated }) {
       onCreated();
       onClose();
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not create the goal'));
+      toast.error(apiError(err, 'Could not create the goal'));
     } finally {
       setBusy(false);
     }
@@ -40,7 +34,7 @@ function NewGoalForm({ open, onClose, onCreated }) {
   if (!mounted) return null;
   return (
     <div ref={ref} className="overflow-hidden">
-      <form onSubmit={submit} className="panel mb-4 grid gap-4 p-5 sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:items-end">
+      <form onSubmit={submit} className="panel mb-2 grid gap-4 p-5 sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:items-end">
         <Field label="Goal" name="goal-name" required maxLength={100} value={form.name} placeholder="Emergency fund, Goa trip…"
           onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <Field label="Target" name="goal-target" type="number" min="1" required prefix="₹" value={form.target_amount}
@@ -62,7 +56,7 @@ function GoalCard({ goal, available, onChanged }) {
   const [planOpen, setPlanOpen] = useState(false);
   const planCollapse = useCollapse(planOpen);
   const done = goal.progress_percentage >= 100;
-  const color = done ? '#d4af37' : goal.is_on_track ? '#34d399' : '#fbbf24';
+  const color = done ? CHART.ahead : goal.is_on_track ? CHART.pos : CHART.warn;
 
   const contribute = async (e) => {
     e.preventDefault();
@@ -75,7 +69,7 @@ function GoalCard({ goal, available, onChanged }) {
       setAmount('');
       onChanged();
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not add to this goal'));
+      toast.error(apiError(err, 'Could not add to this goal'));
     } finally {
       setBusy(false);
     }
@@ -93,58 +87,54 @@ function GoalCard({ goal, available, onChanged }) {
   };
 
   return (
-    <Panel glow className="flex flex-col p-5" data-goal>
+    <Panel className="page-in p-5 sm:p-7">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-[15px] font-medium text-fg">{goal.name}</p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-fg-faint">
-            <Clock className="h-3 w-3" />
-            {goal.days_remaining > 0 ? `${goal.days_remaining} days left` : 'Deadline passed'} · {new Date(goal.target_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+          <h2 className="title truncate text-xl">{goal.name}</h2>
+          <p className="mt-1 text-[15px] text-fg-muted">
+            {goal.days_remaining > 0 ? `${goal.days_remaining} days left` : 'Deadline passed'}, {dayLabel(goal.target_date, { day: 'numeric', month: 'short', year: 'numeric' })}
           </p>
         </div>
-        <button onClick={remove} aria-label="Delete goal" className="grid h-8 w-8 place-items-center rounded-lg text-fg-faint hover:bg-neg/10 hover:text-neg">
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
-      </div>
-
-      <div className="mt-5 flex items-center gap-5">
-        <Ring value={goal.progress_percentage} size={92} stroke={7} color={color}>
-          <div><p className="num text-lg">{Math.round(goal.progress_percentage)}%</p></div>
-        </Ring>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <p className="num text-xl text-fg">{inr(goal.current_savings)}</p>
-          <p className="text-xs text-fg-faint">of {inr(goal.target_amount)}</p>
-          {done ? <Badge tone="gold"><CheckCircle2 className="h-3 w-3" /> Reached</Badge>
+        <div className="flex items-center gap-1">
+          {done ? <Badge tone="gold">Reached</Badge>
             : <Badge tone={goal.is_on_track ? 'pos' : 'warn'} dot>{goal.is_on_track ? 'On track' : 'Behind'}</Badge>}
+          <button onClick={remove} aria-label={`Delete ${goal.name}`} className="press -mr-2 grid h-11 w-11 place-items-center rounded-ctl text-fg-faint hover:bg-neg/10 hover:text-neg">
+            <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />
+          </button>
         </div>
       </div>
 
-      {!done && goal.track_reason && <p className="mt-4 text-[13px] leading-relaxed text-fg-muted">{goal.track_reason}</p>}
-      <Meter value={goal.progress_percentage} className="mt-4" color={done ? 'bg-brand-400' : goal.is_on_track ? 'bg-pos' : 'bg-warn'} />
+      <div className="mt-5 flex items-baseline justify-between gap-4">
+        <p><span className="figure text-[2rem]">{inr(goal.current_savings)}</span> <span className="text-fg-muted">of {inr(goal.target_amount)}</span></p>
+        <p className="figure text-2xl" style={{ color }}>{Math.round(goal.progress_percentage)}%</p>
+      </div>
+      <Strand value={goal.progress_percentage} color={color} className="mt-3" label={`${Math.round(goal.progress_percentage)}% saved`} />
+
+      {!done && goal.track_reason && <p className="mt-4 text-[15px] leading-relaxed text-fg-muted">{goal.track_reason}</p>}
 
       {!done && (
         <>
-          <button type="button" onClick={() => setPlanOpen((o) => !o)}
-            className="mt-4 flex w-full items-center justify-between rounded-xl border border-ai/25 bg-ai/[0.05] px-3 py-2 text-[13px] text-ai hover:bg-ai/10">
-            <span className="flex items-center gap-2"><Dices className="h-4 w-4" /> Will I make it? Simulate</span>
-            <ChevronDown className={cn('h-4 w-4 transition-transform', planOpen && 'rotate-180')} />
+          <button type="button" onClick={() => setPlanOpen((o) => !o)} aria-expanded={planOpen}
+            className="press mt-5 flex min-h-11 w-full items-center justify-between rounded-ctl border border-line-strong px-4 text-[15px] font-medium text-fg hover:border-fg-faint hover:bg-sunk">
+            Simulate whether I make it
+            <ChevronDown className={cn('h-5 w-5 transition-transform duration-200', planOpen && 'rotate-180')} aria-hidden="true" />
           </button>
           {planCollapse.mounted && (
             <div ref={planCollapse.ref} className="overflow-hidden">
-              <div className="pt-4"><GoalPlanner goalId={goal.id} target={goal.target_amount} /></div>
+              <div className="pt-5"><GoalPlanner goalId={goal.id} target={goal.target_amount} /></div>
             </div>
           )}
         </>
       )}
 
       {!done && (
-        <form onSubmit={contribute} className="mt-4 flex gap-2">
+        <form onSubmit={contribute} className="mt-3 flex gap-2">
           <div className="relative flex-1">
-            <IndianRupee className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-faint" />
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted">₹</span>
             <input type="number" min="1" step="any" value={amount} onChange={(e) => setAmount(e.target.value)}
-              placeholder={`Up to ${inr(available)}`} className="field h-9 pl-8 text-[13px]" aria-label={`Add savings to ${goal.name}`} />
+              placeholder={`Up to ${inr(available)}`} className="field pl-8" aria-label={`Add savings to ${goal.name}`} />
           </div>
-          <Button type="submit" size="sm" variant="secondary" className="h-9" isLoading={busy} disabled={!amount}>Add</Button>
+          <Button type="submit" variant="secondary" isLoading={busy} disabled={!amount}>Add savings</Button>
         </form>
       )}
     </Panel>
@@ -154,18 +144,20 @@ function GoalCard({ goal, available, onChanged }) {
 export default function GoalTracker() {
   const [goals, setGoals] = useState(null);
   const [adding, setAdding] = useState(false);
-  const gridRef = useRef(null);
 
-  const load = useCallback(() => premiumService.getGoals().then(setGoals).catch(() => setGoals([])), []);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(() => premiumService.getGoals()
+    .then((list) => { setGoals(list); setFailed(false); })
+    .catch(() => setFailed(true)), []);
   useEffect(() => { load(); }, [load]);
 
-  useLayoutEffect(() => {
-    if (!gridRef.current) return;
-    gsap.fromTo(gridRef.current.querySelectorAll('[data-goal]'), { opacity: 0, y: 20 }, { opacity: 1, y: 0, stagger: 0.07, duration: 0.8 });
-  }, [goals?.length]);
-
+  if (failed && goals === null) {
+    return <EmptyState title="Your goals didn't load" description="The server couldn't be reached. Your saved goals are not affected."
+      action={<Button onClick={load}>Try again</Button>} />;
+  }
   if (goals === null) {
-    return <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-72" />)}</div>;
+    return <div className="grid gap-6 xl:grid-cols-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-72" />)}</div>;
   }
 
   const available = goals[0]?.available_savings_balance ?? 0;
@@ -178,14 +170,14 @@ export default function GoalTracker() {
           <span className="chip">Unallocated savings <span className="num text-fg">{inr(available)}</span></span>
           {capacity != null && <span className="chip">Recent monthly savings <span className="num text-fg">{inr(capacity)}</span></span>}
         </div>
-        {!adding && <Button size="sm" onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> New goal</Button>}
+        {!adding && <Button onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> New goal</Button>}
       </div>
       <NewGoalForm open={adding} onClose={() => setAdding(false)} onCreated={load} />
       {goals.length === 0 && !adding ? (
-        <EmptyState icon={Target} title="No goals yet" description="Set a target and a date. We'll check it against what you actually save each month."
+        <EmptyState title="No goals yet" description="Set a target and a date. We'll check it against what you actually save each month."
           action={<Button onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> Create a goal</Button>} />
       ) : (
-        <div ref={gridRef} className={cn('grid gap-4 md:grid-cols-2 xl:grid-cols-3')}>
+        <div className="grid items-start gap-6 xl:grid-cols-2">
           {goals.map((g) => <GoalCard key={g.id} goal={g} available={available} onChanged={load} />)}
         </div>
       )}

@@ -1,6 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '../api/authService';
+import { apiError } from '../api/aiService';
+import { whenBackendReady } from '../lib/backend';
 
 const AuthContext = createContext(null);
 
@@ -34,6 +36,7 @@ export const AuthProvider = ({ children }) => {
         }
         
         // Refresh user from backend when API is reachable
+        await whenBackendReady();
         try {
           const freshUser = await authService.getMe();
           setUser(freshUser);
@@ -83,7 +86,7 @@ export const AuthProvider = ({ children }) => {
       
       return { success: true };
     } catch (error) {
-      const message = error.response?.data?.detail || 'Login failed';
+      const message = apiError(error, 'Login failed');
       return { success: false, message };
     }
   };
@@ -94,7 +97,7 @@ export const AuthProvider = ({ children }) => {
       // After successful registration, automatically log them in
       return await login(email, password);
     } catch (error) {
-      const message = error.response?.data?.detail || 'Registration failed';
+      const message = apiError(error, 'Registration failed');
       return { success: false, message };
     }
   };

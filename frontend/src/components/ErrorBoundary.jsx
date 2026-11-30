@@ -1,5 +1,4 @@
 import React from 'react';
-import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -18,25 +17,22 @@ class ErrorBoundary extends React.Component {
   render() {
     if (!this.state.hasError) return this.props.children;
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-ink-900 p-6">
-        <div className="panel w-full max-w-md p-8 text-center">
-          <div className="mx-auto mb-6 grid h-14 w-14 place-items-center rounded-2xl border border-neg/30 bg-neg/10 text-neg">
-            <AlertTriangle className="h-6 w-6" />
-          </div>
-          <h2 className="text-xl font-medium">Something went wrong</h2>
-          <p className="mt-2 text-sm text-fg-muted">The page hit an unexpected error. Reloading usually fixes it.</p>
-          <div className="mt-6 flex flex-col gap-2">
+      <div className="grid min-h-dvh place-items-center bg-ground p-6">
+        <div className="w-full max-w-md">
+          <h1 className="title text-[2rem]">This page hit an error</h1>
+          <p className="mt-3 text-[17px] leading-relaxed text-fg-muted">Reloading usually fixes it. Your saved data is not affected.</p>
+          <div className="mt-7 flex flex-wrap gap-3">
             <button onClick={() => window.location.reload()}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-brand-300 to-brand-500 text-sm font-medium text-ink-950">
-              <RefreshCw className="h-4 w-4" /> Reload
+              className="btn-primary inline-flex h-11 items-center rounded-ctl px-5 font-semibold">
+              Reload the page
             </button>
             <button onClick={() => { window.location.href = '/'; }}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl text-sm text-fg-muted hover:text-fg">
-              <Home className="h-4 w-4" /> Back to overview
+              className="press inline-flex h-11 items-center rounded-ctl border border-line-strong px-5 font-medium text-fg hover:bg-sunk-2">
+              Back to overview
             </button>
           </div>
           {import.meta.env.DEV && (
-            <pre className="mt-6 max-h-40 overflow-auto rounded-xl border border-line bg-black/40 p-3 text-left text-[11px] text-neg/80">
+            <pre className="mt-8 max-h-40 overflow-auto rounded-ctl bg-deep-950 p-3 text-left text-xs text-neg">
               {this.state.error?.toString()}
             </pre>
           )}

@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { CalendarDays, Crown, History, LogOut, Mail, ShieldCheck } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { expenseService } from '../api/expenseService';
-import { Badge, Button, PageHeader, Panel, PanelHeader, Skeleton } from '../components/ui';
+import { Button, PageHeader, Panel, PanelHeader, Skeleton, Stat } from '../components/ui';
 import { inr, periodLabel } from '../lib/format';
-import { gsap, revealChildren } from '../lib/motion';
+import { revealChildren } from '../lib/motion';
 
 export default function Profile() {
   const { user, logout } = useAuth();
@@ -14,12 +14,15 @@ export default function Profile() {
   const [records, setRecords] = useState(null);
   const rootRef = useRef(null);
 
-  useEffect(() => { expenseService.getExpenses().then(setRecords).catch(() => setRecords([])); }, []);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    expenseService.getExpenses().then(setRecords).catch(() => { setFailed(true); setRecords([]); });
+  }, []);
 
   useLayoutEffect(() => {
     if (records === null) return undefined;
-    const ctx = gsap.context(() => revealChildren(rootRef.current), rootRef);
-    return () => ctx.revert();
+    return revealChildren(rootRef.current);
   }, [records]);
 
   const signOut = () => {
@@ -33,48 +36,47 @@ export default function Profile() {
 
   return (
     <div ref={rootRef} className="space-y-8">
-      <PageHeader eyebrow="Profile" title={user.name || 'Your account'} description="Your account details and full monthly history." />
+      <PageHeader title={user.name || 'Your account'} description="Your account details and full monthly history." />
 
-      <section className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-        <Panel className="p-6" data-reveal>
-          <div className="flex items-center gap-4">
-            <div className="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-brand-300 to-brand-600 text-2xl font-semibold text-ink-950">
+      <section className="panel grid overflow-hidden lg:grid-cols-[1.5fr_1fr]">
+        <div>
+          <div className="flex items-center gap-4 p-5 sm:p-7">
+            <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-deep-800 text-2xl font-semibold text-white">
               {(user.name || user.email || 'U').charAt(0).toUpperCase()}
-            </div>
+            </span>
             <div className="min-w-0">
-              <p className="truncate text-lg text-fg">{user.name}</p>
-              <p className="flex items-center gap-1.5 truncate text-sm text-fg-muted"><Mail className="h-3.5 w-3.5" />{user.email}</p>
+              <p className="title truncate text-xl">{user.name}</p>
+              <p className="truncate text-fg-muted">{user.email}</p>
             </div>
           </div>
-          <div className="mt-6 grid grid-cols-3 gap-3">
-            <div className="panel-inset p-3"><p className="text-[11px] text-fg-faint">Months logged</p><p className="num text-lg">{records?.length ?? '—'}</p></div>
-            <div className="panel-inset p-3"><p className="text-[11px] text-fg-faint">Total income</p><p className="num text-lg">{inr(totals.income)}</p></div>
-            <div className="panel-inset p-3"><p className="text-[11px] text-fg-faint">Total saved</p><p className={`num text-lg ${totals.saved >= 0 ? 'text-pos' : 'text-neg'}`}>{inr(totals.saved)}</p></div>
-          </div>
-          <p className="mt-6 flex items-center gap-2 text-xs text-fg-faint"><ShieldCheck className="h-3.5 w-3.5" /> Signed in with a secure, expiring token.</p>
-        </Panel>
-        <Panel className="flex flex-col justify-between gap-6 p-6" data-reveal>
+          <dl className="grid grid-cols-1 divide-y divide-line border-t border-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <Stat label="Months logged" value={records && !failed ? records.length : null} format={(v) => `${Math.round(v)}`} />
+            <Stat label="Total income" value={failed ? null : totals.income} format={inr} />
+            <Stat label="Total saved" value={failed ? null : totals.saved} format={inr} tone={totals.saved >= 0 ? 'pos' : 'neg'} />
+          </dl>
+        </div>
+        <div className="on-deep flex flex-col justify-between gap-8 bg-ground p-6 sm:p-7">
           <div>
-            <Badge tone="gold"><Crown className="h-3 w-3" /> Essential plan</Badge>
-            <p className="mt-3 text-sm text-fg-muted">All core features are free while FinSight is in early access.</p>
+            <h2 className="title text-xl">Essential plan</h2>
+            <p className="mt-2 text-fg-muted">All core features are free while FinSight is in early access. You are signed in with a secure, expiring token.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-3">
             <Button variant="secondary" onClick={() => navigate('/plans')}>View plans</Button>
-            <Button variant="danger" onClick={signOut}><LogOut className="h-4 w-4" /> Sign out</Button>
+            <Button variant="danger" onClick={signOut}><LogOut className="h-4 w-4" aria-hidden="true" /> Sign out</Button>
           </div>
-        </Panel>
+        </div>
       </section>
 
       <Panel data-reveal>
-        <PanelHeader icon={History} title="Monthly history" subtitle="Every month you've logged, newest first" />
+        <PanelHeader title="Monthly history" subtitle="Every month you've logged, newest first" />
         <div className="p-5 sm:p-6">
           {records === null ? <Skeleton className="h-40" /> : records.length === 0 ? (
-            <p className="text-sm text-fg-faint">No months logged yet.</p>
+            <p className="text-sm text-fg-faint">{failed ? 'Your history could not be loaded. Reload the page to try again.' : 'No months logged yet.'}</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-sm">
+              <table className="w-full min-w-[560px] text-[15px]">
                 <thead>
-                  <tr className="text-left text-xs text-fg-faint">
+                  <tr className="text-left text-sm text-fg-muted">
                     <th className="pb-3 font-normal">Month</th><th className="pb-3 text-right font-normal">Income</th>
                     <th className="pb-3 text-right font-normal">Spending</th><th className="pb-3 text-right font-normal">Saved</th>
                     <th className="pb-3 text-right font-normal">Entries</th>
@@ -83,7 +85,7 @@ export default function Profile() {
                 <tbody className="divide-y divide-line">
                   {records.map((r) => (
                     <tr key={r.id}>
-                      <td className="py-3"><span className="flex items-center gap-2 text-fg"><CalendarDays className="h-3.5 w-3.5 text-fg-faint" />{periodLabel(r.period)}</span></td>
+                      <td className="py-3 text-fg">{periodLabel(r.period)}</td>
                       <td className="num py-3 text-right">{inr(r.income)}</td>
                       <td className="num py-3 text-right">{inr(r.total_expense)}</td>
                       <td className={`num py-3 text-right ${r.savings >= 0 ? 'text-pos' : 'text-neg'}`}>{inr(r.savings)}</td>

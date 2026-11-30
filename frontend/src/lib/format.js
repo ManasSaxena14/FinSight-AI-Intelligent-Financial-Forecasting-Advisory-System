@@ -2,14 +2,14 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 export const CATEGORIES = ['Food', 'Travel', 'Rent', 'Shopping', 'Bills', 'Entertainment'];
 
-/** One consistent palette for categories across every chart and 3D scene. */
+/** One palette for categories everywhere. Checked for colour-blind separation on the dark surface; always labelled. */
 export const CATEGORY_COLORS = {
-  Food: '#f5b14c',
-  Travel: '#7dd3fc',
-  Rent: '#d4af37',
-  Shopping: '#c084fc',
-  Bills: '#f87171',
-  Entertainment: '#34d399',
+  Food: '#c98500',
+  Travel: '#3987e5',
+  Rent: '#2a8f3f',
+  Shopping: '#e0559a',
+  Bills: '#b5532a',
+  Entertainment: '#199e9e',
 };
 
 const inrFormatter = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
@@ -58,6 +58,11 @@ export function todayISO(d = new Date()) {
   return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
 }
 
+/** "2026-11-05" as a local day. `new Date(iso)` would read it as UTC and can show the day before. */
+export function dayLabel(iso, options = { day: 'numeric', month: 'short' }) {
+  return iso ? new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString('en-IN', options) : '';
+}
+
 export function greeting(d = new Date()) {
   const h = d.getHours();
   if (h < 5) return 'Working late';
@@ -66,10 +71,16 @@ export function greeting(d = new Date()) {
   return 'Good evening';
 }
 
+/** Chart colours shared by every chart: what happened, what is ahead, what came in. */
+export const CHART = { actual: '#5fcfa8', ahead: '#e6c788', income: '#7d8aa3', pos: '#63d69b', warn: '#e8b85c', neg: '#f07a7a', ink: '#f4f6fa' };
+
+/** Chance of reaching a goal: likely, possible or unlikely. */
+export const probabilityColor = (p) => (p >= 0.8 ? CHART.pos : p >= 0.5 ? CHART.warn : CHART.neg);
+
 export function scoreTone(score) {
-  if (score == null) return { text: 'text-fg-muted', hex: '#a3a9b3', label: '—' };
-  if (score >= 75) return { text: 'text-pos', hex: '#34d399' };
-  if (score >= 55) return { text: 'text-brand-400', hex: '#ddb94a' };
-  if (score >= 40) return { text: 'text-warn', hex: '#fbbf24' };
-  return { text: 'text-neg', hex: '#f87171' };
+  if (score == null) return { text: 'text-fg-muted', hex: '#8d97aa', label: '—' };
+  if (score >= 75) return { text: 'text-pos', hex: CHART.pos };
+  if (score >= 55) return { text: 'text-link', hex: CHART.actual };
+  if (score >= 40) return { text: 'text-warn', hex: CHART.warn };
+  return { text: 'text-neg', hex: CHART.neg };
 }

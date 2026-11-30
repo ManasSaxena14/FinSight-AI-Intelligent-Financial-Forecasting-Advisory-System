@@ -6,17 +6,18 @@ import { Fragment } from 'react';
  * `code`, and [n] citation markers rendered as clickable chips.
  */
 function Inline({ text, onCite }) {
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[\d+(?:,\s*\d+)*\])/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|(?<!\w)_[^_\s][^_]*_(?!\w)|`[^`]+`|\[\d+(?:,\s*\d+)*\])/g);
   return parts.map((part, i) => {
     if (!part) return null;
     if (part.startsWith('**') && part.endsWith('**')) return <strong key={i} className="font-semibold text-fg">{part.slice(2, -2)}</strong>;
     if (/^\*[^*]/.test(part) && part.endsWith('*')) return <em key={i}>{part.slice(1, -1)}</em>;
-    if (part.startsWith('`') && part.endsWith('`')) return <code key={i} className="rounded bg-white/[0.06] px-1 py-0.5 text-[12.5px]">{part.slice(1, -1)}</code>;
+    if (part.length > 2 && part.startsWith('_') && part.endsWith('_')) return <em key={i}>{part.slice(1, -1)}</em>;
+    if (part.startsWith('`') && part.endsWith('`')) return <code key={i} className="rounded bg-sunk-2 px-1 py-0.5 text-[0.92em]">{part.slice(1, -1)}</code>;
     const cite = part.match(/^\[(\d+(?:,\s*\d+)*)\]$/);
     if (cite) {
       return cite[1].split(',').map((n) => (
         <button key={`${i}-${n}`} type="button" onClick={() => onCite?.(Number(n.trim()))}
-          className="mx-0.5 inline-grid h-[18px] min-w-[18px] -translate-y-px place-items-center rounded-md border border-ai/30 bg-ai/10 px-1 align-middle text-[10.5px] font-medium text-ai hover:bg-ai/20">
+          className="mx-0.5 press inline-grid h-5 min-w-5 -translate-y-px place-items-center rounded-md bg-ai/12 px-1 align-middle text-xs font-semibold text-ai hover:bg-ai/20">
           {n.trim()}
         </button>
       ));
@@ -60,14 +61,14 @@ export default function Markdown({ text, onCite }) {
   }
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       {blocks.map((b, idx) => {
         if (b.type === 'h') return <p key={idx} className="pt-1 text-[13px] font-semibold text-fg"><Inline text={b.text} onCite={onCite} /></p>;
         if (b.type === 'list') {
           return (
             <ul key={idx} className="space-y-1.5">
               {b.items.map((item, j) => (
-                <li key={j} className="flex gap-2"><span className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-brand-400" /><span><Inline text={item} onCite={onCite} /></span></li>
+                <li key={j} className="flex gap-2"><span className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-kesar" /><span><Inline text={item} onCite={onCite} /></span></li>
               ))}
             </ul>
           );
@@ -75,9 +76,9 @@ export default function Markdown({ text, onCite }) {
         if (b.type === 'table' && b.rows.length) {
           const [head, ...body] = b.rows;
           return (
-            <div key={idx} className="overflow-x-auto rounded-xl border border-line">
-              <table className="w-full text-[12.5px]">
-                <thead className="bg-white/[0.03]"><tr>{head.map((h, j) => <th key={j} className="px-3 py-2 text-left font-medium text-fg"><Inline text={h} onCite={onCite} /></th>)}</tr></thead>
+            <div key={idx} className="overflow-x-auto rounded-ctl border border-line">
+              <table className="w-full text-sm">
+                <thead className="bg-sunk"><tr>{head.map((h, j) => <th key={j} className="px-3 py-2 text-left font-medium text-fg"><Inline text={h} onCite={onCite} /></th>)}</tr></thead>
                 <tbody className="divide-y divide-line">
                   {body.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k} className="px-3 py-1.5"><Inline text={c} onCite={onCite} /></td>)}</tr>)}
                 </tbody>

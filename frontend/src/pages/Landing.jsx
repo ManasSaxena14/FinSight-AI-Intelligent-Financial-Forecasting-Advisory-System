@@ -1,44 +1,80 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Activity, ArrowRight, ArrowUpRight, Bot, Database, LineChart, ShieldAlert, ShieldCheck, Sparkles, Target, TrendingUp,
-} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { BookOpen, Camera, Check, FileSpreadsheet, MessageSquareText, Mic, PenLine } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import Logo, { LogoMark } from '../components/Logo';
-import { Button } from '../components/ui';
+import Logo from '../components/Logo';
+import MonthThread from '../components/landing/MonthThread';
+import { Button, SplitWords } from '../components/ui';
 import { cn } from '../lib/cn';
-import { gsap, magnetic, prefersReducedMotion, ScrollTrigger, SplitText, spotlight } from '../lib/motion';
+import { CATEGORY_COLORS, inr } from '../lib/format';
+import { magnetic, playSequences, prefersReducedMotion, revealChildren, ScrollTrigger, tilt, usePanelLight } from '../lib/motion';
 
-const HeroScene = lazy(() => import('../three/HeroScene'));
+const HeroWeave = lazy(() => import('../three/HeroWeave'));
+const SpikeTowers = lazy(() => import('../three/SpikeTowers'));
+const KolamScene = lazy(() => import('../three/KolamScene'));
 
-const INTRO_KEY = 'finsight:intro-seen';
+const WRAP = 'mx-auto w-full max-w-[1320px] px-4 sm:px-8 lg:px-12';
 
-// ── Intro: the logo builds itself, then a gold curtain lifts ────────────────
-function Intro({ onDone }) {
-  const rootRef = useRef(null);
-  useLayoutEffect(() => {
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ onComplete: onDone });
-      tl.from('[data-intro-word]', { yPercent: 120, opacity: 0, stagger: 0.07, duration: 0.9, ease: 'expo.out' }, 1.05)
-        .to('[data-intro-bar]', { scaleX: 1, duration: 1.1, ease: 'power3.inOut' }, 0.4)
-        .to('[data-intro-inner]', { scale: 0.92, opacity: 0, duration: 0.6, ease: 'power2.in' }, '+=0.35')
-        .to('[data-intro-panel]', { yPercent: -100, duration: 1.05, stagger: 0.08, ease: 'expo.inOut' }, '-=0.25');
-    }, rootRef);
-    return () => ctx.revert();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+const NAV = [['Forecast', '#forecast'], ['Advisor', '#advisor'], ['Unusual spending', '#unusual'], ['Logging', '#logging']];
+
+// Sample figures for the public page; every block that uses them says so.
+const SHOPPING = [['Jun', 4900], ['Jul', 5300], ['Aug', 5100], ['Sep', 5600], ['Oct', 5200], ['Nov', 16318]];
+
+const LOGGING = [
+  { icon: PenLine, way: 'Type it', give: '450 on Swiggy and 1.2k Uber yesterday', read: [['Food', 450, 'Swiggy'], ['Travel', 1200, 'Uber']] },
+  { icon: Mic, way: 'Say it', give: 'kal 650 ka Netflix aur 300 chai', read: [['Entertainment', 650, 'Netflix'], ['Food', 300, 'Chai']] },
+  { icon: Camera, way: 'Photograph a bill', give: 'A receipt from Chai Point', read: [['Food', 186, 'Chai Point']] },
+  { icon: MessageSquareText, way: 'Paste an SMS', give: 'Rs.250.00 debited from A/c XX1234 to VPA swiggy@icici', read: [['Food', 250, 'Swiggy']] },
+  { icon: FileSpreadsheet, way: 'Import a statement', give: 'CSV or PDF from your bank', read: [['Bills', 999, 'Airtel'], ['Shopping', 2890, 'Myntra']] },
+];
+
+const TICKER = [
+  ['450 on Swiggy', 'Food'], ['kal 650 ka Netflix', 'Entertainment'], ['1.2k Uber yesterday', 'Travel'], ['Airtel 999', 'Bills'], ['Myntra 2,890', 'Shopping'],
+  ['rent paid 21000', 'Rent'], ['BigBasket 1,240', 'Food'], ['IRCTC 1,310', 'Travel'], ['BookMyShow 760', 'Entertainment'], ['BESCOM 1,650', 'Bills'],
+];
+
+function Pill({ category, amount, merchant }) {
   return (
-    <div ref={rootRef} className="fixed inset-0 z-[100]" aria-hidden="true">
-      <div data-intro-panel className="absolute inset-0 bg-gradient-to-b from-brand-300 to-brand-600" />
-      <div data-intro-panel className="absolute inset-0 grid place-items-center bg-ink-950">
-        <div data-intro-inner className="flex flex-col items-center gap-6">
-          <LogoMark size={88} animate />
-          <div className="overflow-hidden text-3xl font-semibold tracking-[-0.03em]">
-            <span data-intro-word className="inline-block">FinSight</span>{' '}
-            <span data-intro-word className="display inline-block italic text-gold-gradient pr-1">AI</span>
+    <span className="inline-flex items-center gap-2 rounded-full bg-sunk-2 px-3 py-1 text-sm">
+      <span className="h-2 w-2 rounded-full" style={{ background: CATEGORY_COLORS[category] }} aria-hidden="true" />
+      <span className="text-fg">{merchant}</span>
+      <span className="num text-fg-muted">{inr(amount)}</span>
+      <span className="text-fg-faint">{category}</span>
+    </span>
+  );
+}
+
+function AdvisorFrame() {
+  return (
+    <div data-tilt className="panel floating overflow-hidden lg:grid lg:grid-cols-[17rem_1fr]">
+      <div className="hidden border-r border-line bg-sunk p-4 lg:block">
+        <p className="px-2 pb-3 text-sm font-semibold text-fg">Conversations</p>
+        <ul className="space-y-1 text-sm">
+          {['Goa trip in March', 'Why did my score fall?', 'Old or new tax regime', 'Subscriptions I pay for'].map((t, i) => (
+            <li key={t} className={cn('truncate rounded-ctl px-3 py-2.5', i === 0 ? 'bg-surface font-medium text-fg' : 'text-fg-muted')}>{t}</li>
+          ))}
+        </ul>
+      </div>
+      <div data-seq className="space-y-5 p-5 sm:p-8">
+        <p style={{ '--i': 100 }} className="ml-auto w-fit max-w-[34ch] rounded-2xl rounded-br-md bg-deep-800 px-4 py-2.5 text-white">Can I afford a Goa trip in March? And log 450 on Swiggy today.</p>
+        <ul style={{ '--i': 600 }} className="flex flex-wrap gap-2 text-[13px] text-fg-muted" aria-label="Steps the advisor took">
+          {['Reading your numbers', 'Simulating your goal', 'Searching the knowledge base', 'Preparing entries'].map((t) => (
+            <li key={t} className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1"><Check className="h-3.5 w-3.5 text-pos" aria-hidden="true" />{t}</li>
+          ))}
+        </ul>
+        <p style={{ '--i': 1200 }} className="max-w-[62ch] text-[17px] leading-relaxed text-fg">
+          Yes, with a <span className="num font-semibold">86%</span> chance. ₹45,000 by March needs <span className="num font-semibold">₹11,250</span> a month, and you have saved about ₹33,000 a month recently. Keep three to six months of expenses in your emergency fund first.
+          <span className="mx-1 inline-grid h-5 min-w-5 place-items-center rounded-md bg-ai/12 px-1 align-middle text-xs font-semibold text-ai">1</span>
+        </p>
+        <div style={{ '--i': 1800 }} className="grid gap-3 md:grid-cols-2">
+          <div className="rounded-ctl bg-ai/8 p-4 text-sm">
+            <p className="flex items-center gap-2 font-semibold text-ai"><BookOpen className="h-4 w-4" aria-hidden="true" /> Emergency fund basics</p>
+            <p className="mt-1.5 text-fg-muted">The passage the answer quotes, with its source and the date it was checked.</p>
           </div>
-          <div className="h-px w-40 overflow-hidden bg-white/10">
-            <div data-intro-bar className="h-full w-full origin-left scale-x-0 bg-gradient-to-r from-brand-600 via-brand-300 to-brand-600" />
+          <div className="rounded-ctl border border-line-strong p-4 text-sm">
+            <p className="font-semibold text-fg">Add this entry?</p>
+            <p className="mt-1.5 flex items-center justify-between text-fg-muted"><span>Swiggy, Food, today</span><span className="num text-fg">₹450</span></p>
+            <p className="mt-3 text-fg-faint">Waiting for your yes. Nothing is saved yet.</p>
           </div>
         </div>
       </div>
@@ -46,104 +82,29 @@ function Intro({ onDone }) {
   );
 }
 
-// ── Floating glass cards around the 3D core ────────────────────────────────
-function FloatCard({ className, depth = 1, children }) {
-  return (
-    <div data-float data-depth={depth} className={cn('pointer-events-none absolute hidden xl:block', className)}>
-      <div className="panel !rounded-2xl !bg-ink-850/60 px-4 py-3 shadow-2xl backdrop-blur-xl">{children}</div>
-    </div>
-  );
-}
-
-function Sparkline() {
-  return (
-    <svg width="120" height="36" viewBox="0 0 120 36" fill="none">
-      <defs>
-        <linearGradient id="spk" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#d4af37" stopOpacity="0.4" /><stop offset="1" stopColor="#d4af37" stopOpacity="0" /></linearGradient>
-      </defs>
-      <path d="M0 28 L18 24 L34 26 L52 18 L70 20 L88 11 L104 13 L120 4 L120 36 L0 36Z" fill="url(#spk)" />
-      <path data-draw d="M0 28 L18 24 L34 26 L52 18 L70 20 L88 11 L104 13 L120 4" stroke="#e8c967" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-// ── Bento feature cards with live mini-visuals ─────────────────────────────
-const FEATURES = [
-  {
-    icon: LineChart, title: 'A forecast that learns you', span: 'md:col-span-2',
-    body: 'Every category is forecast from your own months — with an honest 80% range and a measured accuracy score.',
-    visual: 'chart',
-  },
-  { icon: ShieldAlert, title: 'Overspend risk, as a probability', body: 'The chance next month beats your income, and exactly which categories push it up.', visual: 'ring' },
-  { icon: Activity, title: 'Spots what’s unusual for you', body: 'A spike is judged against your normal, scaled to income — a raise never looks like overspending.', visual: 'bars' },
-  {
-    icon: Bot, title: 'An advisor that knows your numbers', span: 'md:col-span-2',
-    body: 'Ask in plain English. Answers stream in, grounded in your forecast, risk and goals — never invented figures.',
-    visual: 'chat',
-  },
-];
-
-function FeatureVisual({ kind }) {
-  if (kind === 'chart') {
-    return (
-      <svg viewBox="0 0 320 90" className="h-24 w-full" fill="none">
-        <path d="M0 70 C40 66 60 50 100 54 S170 40 200 36" stroke="#d4af37" strokeWidth="2.5" data-draw />
-        <path d="M200 36 C230 32 260 22 320 14" stroke="#a78bfa" strokeWidth="2.5" strokeDasharray="6 6" data-draw />
-        <path d="M200 36 C230 26 260 8 320 -2 L320 30 C260 36 230 42 200 36Z" fill="#a78bfa" opacity="0.12" />
-        <circle cx="200" cy="36" r="4" fill="#d4af37" />
-      </svg>
-    );
-  }
-  if (kind === 'ring') {
-    return (
-      <svg viewBox="0 0 90 90" className="h-24 w-24" fill="none">
-        <circle cx="45" cy="45" r="36" stroke="rgba(255,255,255,0.08)" strokeWidth="8" />
-        <circle cx="45" cy="45" r="36" stroke="#34d399" strokeWidth="8" strokeLinecap="round" transform="rotate(-90 45 45)"
-          strokeDasharray={2 * Math.PI * 36} data-ring style={{ strokeDashoffset: 2 * Math.PI * 36 }} />
-        <text x="45" y="51" textAnchor="middle" fill="#eceef1" fontSize="18" fontFamily="Geist Mono">8%</text>
-      </svg>
-    );
-  }
-  if (kind === 'bars') {
-    return (
-      <div className="flex h-24 items-end gap-2">
-        {[38, 44, 40, 46, 42, 92].map((h, i) => (
-          <div key={i} data-grow className={cn('w-5 origin-bottom rounded-md', i === 5 ? 'bg-warn shadow-[0_0_20px_rgba(251,191,36,0.5)]' : 'bg-white/15')} style={{ height: `${h}%` }} />
-        ))}
-      </div>
-    );
-  }
-  return (
-    <div className="space-y-2 text-[13px]">
-      <div className="ml-auto w-fit rounded-2xl rounded-tr-md bg-fg px-3 py-2 text-ink-950">Can I afford a Goa trip in March?</div>
-      <div data-typing className="w-fit max-w-[90%] rounded-2xl rounded-tl-md border border-line bg-white/[0.04] px-3 py-2 text-fg-muted">
-        Yes — at your recent ₹33k/month savings, ₹45k by March leaves room for your emergency fund.
-      </div>
-    </div>
-  );
-}
-
-const STEPS = [
-  { icon: Database, title: 'Log it', body: 'Add a transaction in seconds, or a whole month at once.' },
-  { icon: TrendingUp, title: 'See ahead', body: 'Forecasts, risk and anomalies update instantly.' },
-  { icon: Sparkles, title: 'Ask anything', body: 'Your advisor explains it all in plain language.' },
-  { icon: Target, title: 'Hit your goals', body: 'Goals are checked against what you really save.' },
-];
-
-const MARQUEE = ['Personal forecasts', '80% prediction ranges', 'Overspend probability', 'Anomalies vs. your normal',
-  'Streaming AI advisor', 'Goal capacity planning', 'Built for India · ₹', 'Backtested accuracy'];
-
 export default function Landing() {
   const { token } = useAuth();
-  const navigate = useNavigate();
   const rootRef = useRef(null);
-  const sceneRef = useRef(null);
-  const headlineRef = useRef(null);
-  const [showIntro, setShowIntro] = useState(() => {
-    try { return !prefersReducedMotion() && !sessionStorage.getItem(INTRO_KEY); } catch { return false; }
-  });
-  const [ready, setReady] = useState(!showIntro);
+  const threadRef = useRef(null);
+  const boxRef = useRef(null);
+  const barRef = useRef(null);
+  const copyA = useRef(null);
+  const copyB = useRef(null);
   const [scrolled, setScrolled] = useState(false);
+  const [reduced] = useState(prefersReducedMotion);
+  const [flat, setFlat] = useState(reduced);
+
+  usePanelLight();
+
+  // Entrances, sequences, leaning frames and magnetic buttons.
+  useEffect(() => {
+    const root = rootRef.current;
+    const cleanups = [revealChildren(root), playSequences(root),
+      ...[...root.querySelectorAll('[data-tilt]')].map((el) => tilt(el, 3)),
+      ...[...root.querySelectorAll('[data-magnet]')].map((el) => magnetic(el))];
+    const bar = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: (self) => { if (barRef.current) barRef.current.style.transform = `scaleX(${self.progress})`; } });
+    return () => { cleanups.forEach((c) => c()); bar.kill(); };
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -152,287 +113,177 @@ export default function Landing() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const finishIntro = () => {
-    try { sessionStorage.setItem(INTRO_KEY, '1'); } catch { /* storage unavailable */ }
-    setShowIntro(false);
-    setReady(true);
-  };
-
-  // Hero entrance — runs once the intro curtain has lifted.
+  // The page's one moment: the month's line is pulled straight into the forecast.
   useLayoutEffect(() => {
-    if (!ready) return undefined;
-    let split;
-    const ctx = gsap.context(() => {
-      if (prefersReducedMotion()) return;
-      split = SplitText.create(headlineRef.current, { type: 'chars,words', charsClass: 'inline-block' });
-      split.words.forEach((w) => { if (w.closest('.text-gold-gradient')) w.querySelectorAll('div').forEach((c) => c.classList.add('text-gold-gradient')); });
-      const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
-      tl.from('[data-nav] > *', { y: -20, opacity: 0, stagger: 0.06, duration: 1 })
-        .from('[data-hero-eyebrow]', { y: 16, opacity: 0, duration: 0.9 }, 0.1)
-        .from(split.chars, { yPercent: 120, rotateX: -80, opacity: 0, transformOrigin: '50% 100% -20px', stagger: 0.018, duration: 1.2 }, 0.2)
-        .from('[data-hero-sub]', { y: 20, opacity: 0, filter: 'blur(8px)', duration: 1.1 }, 0.7)
-        .from('[data-hero-cta] > *', { y: 20, opacity: 0, stagger: 0.1, duration: 1 }, 0.85)
-        .from('[data-float]', { opacity: 0, scale: 0.8, y: 30, stagger: 0.12, duration: 1.3 }, 1.0)
-        .from('[data-hero] [data-draw]', { drawSVG: '0%', duration: 1.6, ease: 'power2.inOut' }, 1.2)
-        .from('[data-scroll-hint]', { opacity: 0, y: -10, duration: 1 }, 1.6);
+    if (reduced) return undefined;
+    const apply = (p) => {
+      threadRef.current?.setProgress(p);
+      const a = Math.min(1, Math.max(0, (p - 0.04) / 0.2));
+      const b = Math.min(1, Math.max(0, (p - 0.3) / 0.2));
+      if (copyA.current) {
+        copyA.current.style.opacity = String(1 - a);
+        copyA.current.style.transform = `translateY(${-24 * a}px)`;
+        copyA.current.inert = a > 0.9;
+      }
+      if (copyB.current) {
+        copyB.current.style.opacity = String(b);
+        copyB.current.style.transform = `translateY(${24 * (1 - b)}px)`;
+      }
+    };
+    const st = ScrollTrigger.create({ trigger: '[data-thread]', start: 'top top', end: 'bottom bottom', scrub: 0.5, onUpdate: (self) => apply(self.progress) });
+    apply(st.progress);
+    return () => st.kill();
+  }, [reduced]);
 
-      // Idle float + pointer parallax for the glass cards.
-      gsap.utils.toArray('[data-float]').forEach((el, i) => {
-        gsap.to(el.firstChild, { y: i % 2 ? 10 : -10, duration: 3 + i * 0.4, repeat: -1, yoyo: true, ease: 'sine.inOut' });
-      });
-    }, rootRef);
-    return () => { ctx.revert(); split?.revert(); };
-  }, [ready]);
+  const cta = token ? { to: '/', label: 'Open your dashboard' } : { to: '/register', label: 'Start a free account' };
 
-  // Pointer parallax, scroll-driven scene, section reveals.
-  useEffect(() => {
-    if (!ready || prefersReducedMotion()) return undefined;
-    const ctx = gsap.context(() => {
-      const floats = gsap.utils.toArray('[data-float]').map((el) => ({
-        x: gsap.quickTo(el, 'x', { duration: 1, ease: 'power3.out' }),
-        y: gsap.quickTo(el, 'y', { duration: 1, ease: 'power3.out' }),
-        depth: Number(el.dataset.depth || 1),
-      }));
-      const onMove = (e) => {
-        const nx = e.clientX / window.innerWidth - 0.5;
-        const ny = e.clientY / window.innerHeight - 0.5;
-        floats.forEach((f) => { f.x(nx * 40 * f.depth); f.y(ny * 30 * f.depth); });
-      };
-      window.addEventListener('pointermove', onMove);
-
-      ScrollTrigger.create({
-        trigger: '[data-hero]', start: 'top top', end: 'bottom top', scrub: true,
-        onUpdate: (self) => sceneRef.current?.setScroll(self.progress),
-      });
-      gsap.to('[data-hero-copy]', { yPercent: -30, opacity: 0, ease: 'none', scrollTrigger: { trigger: '[data-hero]', start: 'top top', end: '70% top', scrub: true } });
-
-      // Infinite marquee.
-      const track = document.querySelector('[data-marquee]');
-      if (track) gsap.to(track, { xPercent: -50, duration: 30, ease: 'none', repeat: -1 });
-
-      // Section reveals.
-      gsap.utils.toArray('[data-section-title]').forEach((el) => {
-        const s = SplitText.create(el, { type: 'lines', mask: 'lines' });
-        gsap.from(s.lines, { yPercent: 110, stagger: 0.1, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 85%' } });
-      });
-      gsap.utils.toArray('[data-bento]').forEach((card, i) => {
-        gsap.from(card, { y: 60, opacity: 0, rotateX: -8, transformPerspective: 900, duration: 1.2, delay: (i % 2) * 0.1, ease: 'expo.out', scrollTrigger: { trigger: card, start: 'top 88%' } });
-        const st = { trigger: card, start: 'top 75%' };
-        card.querySelectorAll('[data-draw]').forEach((p) => gsap.from(p, { drawSVG: '0%', duration: 1.8, ease: 'power2.inOut', scrollTrigger: st }));
-        card.querySelectorAll('[data-ring]').forEach((c) => gsap.to(c, { strokeDashoffset: 2 * Math.PI * 36 * 0.92, duration: 1.8, ease: 'expo.out', scrollTrigger: st }));
-        card.querySelectorAll('[data-grow]').forEach((b, j) => gsap.from(b, { scaleY: 0, duration: 1, delay: j * 0.08, ease: 'back.out(1.6)', scrollTrigger: st }));
-        card.querySelectorAll('[data-typing]').forEach((t) => {
-          const words = SplitText.create(t, { type: 'words' }).words;
-          gsap.from(words, { opacity: 0, duration: 0.05, stagger: 0.06, ease: 'none', scrollTrigger: st });
-        });
-      });
-
-      // Steps: progress line draws as you scroll; each step lights up.
-      gsap.fromTo('[data-steps-line]', { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: '[data-steps]', start: 'top 70%', end: 'bottom 60%', scrub: true } });
-      gsap.utils.toArray('[data-step]').forEach((s, i) => {
-        gsap.from(s, { y: 40, opacity: 0, duration: 1, delay: i * 0.12, ease: 'expo.out', scrollTrigger: { trigger: '[data-steps]', start: 'top 75%' } });
-      });
-
-      // Stats count up.
-      gsap.utils.toArray('[data-count]').forEach((el) => {
-        const end = Number(el.dataset.count);
-        const suffix = el.dataset.suffix || '';
-        const state = { v: 0 };
-        gsap.to(state, {
-          v: end, duration: 2, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 85%' },
-          onUpdate: () => { el.textContent = `${Math.round(state.v)}${suffix}`; },
-        });
-      });
-
-      gsap.from('[data-cta-card]', { scale: 0.92, opacity: 0, duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: '[data-cta-card]', start: 'top 85%' } });
-
-      return () => window.removeEventListener('pointermove', onMove);
-    }, rootRef);
-    const cleanups = [...rootRef.current.querySelectorAll('[data-magnet]')].map((el) => magnetic(el, 0.3))
-      .concat([...rootRef.current.querySelectorAll('[data-spot]')].map((el) => spotlight(el)));
-    return () => { ctx.revert(); cleanups.forEach((c) => c()); };
-  }, [ready]);
-
-  const primaryCta = token ? { to: '/', label: 'Open your dashboard' } : { to: '/register', label: 'Start free' };
+  const forecastCopy = (
+    <>
+      <h2 className="headline max-w-[16ch] text-[2.25rem] sm:text-[3.25rem] lg:text-[4rem]">Next month’s forecast, with an 80% range</h2>
+      <p className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-fg-muted sm:text-lg">
+        Each of your six categories is forecast from your own months. FinSight tests every forecast against months you have already lived and shows you the average error.
+      </p>
+    </>
+  );
 
   return (
-    <div ref={rootRef} className="relative min-h-dvh overflow-x-clip bg-ink-950 text-fg">
-      {showIntro && <Intro onDone={finishIntro} />}
+    <div ref={rootRef} className="min-h-dvh overflow-x-clip bg-ground text-fg">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-ctl focus:bg-brand-400 focus:px-4 focus:py-2 focus:text-deep-950">Skip to content</a>
 
-      {/* Nav */}
-      <header className={cn('fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color,backdrop-filter] duration-500',
-        scrolled ? 'border-line bg-ink-950/70 backdrop-blur-xl' : 'border-transparent')}>
-        <nav data-nav className="mx-auto flex h-16 max-w-[1280px] items-center gap-6 px-4 sm:px-6 lg:px-10">
-          <Link to="/welcome" aria-label="FinSight AI home"><Logo size={32} /></Link>
-          <div className="ml-auto hidden items-center gap-1 rounded-full border border-line bg-ink-900/50 p-1 backdrop-blur-xl md:flex">
-            {[['Features', '#features'], ['How it works', '#steps'], ['Why FinSight', '#stats']].map(([label, href]) => (
-              <a key={href} href={href} className="rounded-full px-3.5 py-1.5 text-[13px] text-fg-muted transition hover:bg-white/[0.06] hover:text-fg">{label}</a>
+      <header className={cn('fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300', scrolled ? 'border-line bg-ground/85 backdrop-blur-xl' : 'border-transparent')}>
+        <span ref={barRef} aria-hidden="true" className="absolute inset-x-0 bottom-[-1px] h-0.5 origin-left scale-x-0 bg-brand-400" />
+        <nav aria-label="Main" className={cn(WRAP, 'flex h-[72px] items-center gap-8')}>
+          <Link to="/welcome" aria-label="FinSight AI home"><Logo size={34} /></Link>
+          <ul className="ml-auto hidden items-center gap-1 lg:flex">
+            {NAV.map(([label, href]) => (
+              <li key={href}><a href={href} className="press rounded-ctl px-3 py-2.5 text-[15px] text-fg-muted hover:bg-sunk-2 hover:text-fg">{label}</a></li>
             ))}
-          </div>
-          <div className="ml-auto flex items-center gap-2 md:ml-0">
-            {!token && <Link to="/login" className="hidden px-3 text-sm text-fg-muted hover:text-fg sm:block">Sign in</Link>}
-            <Link to={primaryCta.to}><Button size="sm">{token ? 'Dashboard' : 'Get started'} <ArrowRight className="h-3.5 w-3.5" /></Button></Link>
+          </ul>
+          <div className="ml-auto flex items-center gap-2 lg:ml-0">
+            {!token && <Link to="/login" className="press hidden rounded-ctl px-3 py-2.5 text-[15px] text-fg-muted hover:bg-sunk-2 hover:text-fg sm:block">Sign in</Link>}
+            <Link to={cta.to} className="btn-primary inline-flex h-11 items-center rounded-ctl px-4 text-[15px] font-semibold">{token ? 'Dashboard' : 'Start free'}</Link>
           </div>
         </nav>
       </header>
 
-      {/* Hero */}
-      <section data-hero className="relative h-[100dvh] min-h-[640px] overflow-hidden">
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute left-1/2 top-1/2 h-[80vh] w-[80vh] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-500/[0.08] blur-[120px]" />
-          <div className="absolute -right-40 bottom-0 h-[50vh] w-[50vw] rounded-full bg-ai/[0.08] blur-[140px]" />
-        </div>
-        <Suspense fallback={null}>
-          <HeroScene ref={sceneRef} play={ready} className="absolute inset-0" />
-        </Suspense>
-        <div className="bg-grid pointer-events-none absolute inset-0 opacity-40" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_48%_42%_at_50%_52%,rgba(5,6,8,0.62),transparent_72%)]" />
-
-        <FloatCard className="left-[5%] top-[26%]" depth={1.2}>
-          <p className="text-[11px] text-fg-faint">Next month forecast</p>
-          <p className="num mt-1 text-xl">₹53,360</p>
-          <Sparkline />
-        </FloatCard>
-        <FloatCard className="right-[5%] top-[24%]" depth={0.8}>
-          <div className="flex items-center gap-3">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-pos/15 text-pos"><ShieldCheck className="h-4 w-4" /></span>
-            <div><p className="text-[11px] text-fg-faint">Overspend risk</p><p className="num text-lg text-pos">4%</p></div>
-          </div>
-        </FloatCard>
-        <FloatCard className="bottom-[16%] right-[6%]" depth={1.5}>
-          <div className="flex max-w-[230px] items-start gap-2.5">
-            <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-ai/15 text-ai"><Sparkles className="h-3.5 w-3.5" /></span>
-            <p className="text-[12px] leading-relaxed text-fg-muted">Shopping is ₹11,118 above your usual. Want a plan to bring it back?</p>
-          </div>
-        </FloatCard>
-        <FloatCard className="bottom-[18%] left-[6%]" depth={1}>
-          <p className="text-[11px] text-fg-faint">Goa trip · on track</p>
-          <div className="mt-2 h-1.5 w-40 overflow-hidden rounded-full bg-white/10"><div className="h-full w-[68%] rounded-full bg-gradient-to-r from-brand-500 to-brand-300" /></div>
-        </FloatCard>
-
-        <div data-hero-copy className="pointer-events-none relative z-10 flex h-full flex-col items-center justify-center px-4 text-center">
-          <p data-hero-eyebrow className="chip mb-6 !bg-ink-900/60 backdrop-blur"><span className="h-1.5 w-1.5 rounded-full bg-pos" /> AI money forecasting, built for India</p>
-          <h1 ref={headlineRef} className="max-w-5xl text-[44px] font-medium leading-[0.98] tracking-[-0.045em] [perspective:600px] sm:text-[72px] lg:text-[92px]"
-            style={{ textShadow: '0 10px 60px rgba(0,0,0,0.6)' }}>
-            See where your money <span className="display italic text-gold-gradient">is going next.</span>
-          </h1>
-          <p data-hero-sub className="mt-6 max-w-xl text-[16px] leading-relaxed text-fg-muted sm:text-lg">
-            FinSight forecasts your spending from your own history, warns you before you overspend, and explains it all through an AI advisor that knows your numbers.
-          </p>
-          <div data-hero-cta className="pointer-events-auto mt-9 flex flex-wrap items-center justify-center gap-3">
-            <Link to={primaryCta.to} data-magnet className="inline-block">
-              <Button size="lg" className="h-13 px-7 text-[15px]">{primaryCta.label} <ArrowRight className="h-4 w-4" /></Button>
-            </Link>
-            <a href="#features"><Button size="lg" variant="secondary" className="h-13 px-7 text-[15px] backdrop-blur">See how it works</Button></a>
-          </div>
-        </div>
-
-        <div data-scroll-hint className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 text-[11px] text-fg-faint">
-          Scroll
-          <span className="relative h-10 w-[1.5px] overflow-hidden rounded-full bg-white/10">
-            <span className="absolute inset-x-0 top-0 h-1/2 animate-[scrollhint_1.8s_ease-in-out_infinite] rounded-full bg-brand-300" />
-          </span>
-        </div>
-      </section>
-
-      {/* Marquee */}
-      <div className="relative overflow-hidden border-y border-line bg-ink-900/60 py-5">
-        <div data-marquee className="flex w-max gap-12 whitespace-nowrap">
-          {[...MARQUEE, ...MARQUEE].map((m, i) => (
-            <span key={i} className="flex items-center gap-12 text-[15px] text-fg-muted">
-              {m}<LogoMark size={14} className="opacity-60" />
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* Features */}
-      <section id="features" className="relative mx-auto max-w-[1280px] px-4 py-28 sm:px-6 lg:px-10">
-        <p className="eyebrow mb-4">What you get</p>
-        <h2 data-section-title className="max-w-3xl text-[36px] font-medium leading-[1.02] tracking-[-0.035em] sm:text-[56px]">
-          Less guessing. <span className="display italic text-gold-gradient">More knowing.</span>
-        </h2>
-        <div className="mt-14 grid gap-4 md:grid-cols-3">
-          {FEATURES.map((f) => (
-            <article key={f.title} data-bento data-spot className={cn('panel panel-hover group overflow-hidden p-7', f.span)}>
-              <div aria-hidden className="spotlight pointer-events-none absolute inset-0 rounded-[inherit]" />
-              <div className="relative flex h-full flex-col gap-6">
-                <span className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-white/[0.03] text-brand-300"><f.icon className="h-5 w-5" strokeWidth={1.75} /></span>
-                <div className="flex-1">
-                  <h3 className="text-xl font-medium tracking-tight">{f.title}</h3>
-                  <p className="mt-2 max-w-md text-[15px] leading-relaxed text-fg-muted">{f.body}</p>
+      <main id="main">
+        {/* The month, then the forecast it becomes */}
+        <section data-thread id="forecast" className={cn('relative bg-ground', reduced ? '' : 'h-[230svh]')}>
+          <div className={cn('flex flex-col overflow-hidden pt-[72px]', reduced ? 'min-h-svh' : 'sticky top-0 h-svh min-h-[620px]')}>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(60% 55% at 72% 78%, var(--glow-jamun), transparent 70%), radial-gradient(45% 40% at 12% 92%, var(--glow-kesar), transparent 70%)' }} />
+            {!flat && <Suspense fallback={null}><HeroWeave ref={threadRef} boxRef={boxRef} onUnsupported={() => setFlat(true)} className="absolute inset-0" /></Suspense>}
+            <div className={cn(WRAP, 'relative z-10 pt-[clamp(1rem,4.5svh,3.25rem)]')}>
+              <div ref={copyA}>
+                <h1 className="headline max-w-[22ch] text-[2.6rem] sm:text-[4rem] lg:text-[clamp(3.5rem,5.6vw,5rem)]"><SplitWords text="Personal spending forecasts, built for India" delay={120} /></h1>
+                <p className="mt-4 max-w-[62ch] text-[17px] leading-relaxed text-fg-muted sm:text-lg" style={{ animation: 'seq-in 900ms var(--ease-expo) 620ms both' }}>
+                  Thirty days, one line. FinSight reads the month you lived and shows what the next one will cost, with a range you can trust and an advisor who knows your numbers.
+                </p>
+                <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3" style={{ animation: 'seq-in 900ms var(--ease-expo) 780ms both' }}>
+                  <Link to={cta.to} data-magnet className="inline-block"><Button size="lg">{cta.label}</Button></Link>
+                  {!token && <Link to="/login" className="link py-2 text-base sm:hidden">Sign in</Link>}
+                  <a href="#advisor" className="link hidden py-2 text-base sm:inline-block">See the advisor</a>
                 </div>
-                <FeatureVisual kind={f.visual} />
               </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* Steps */}
-      <section id="steps" data-steps className="relative mx-auto max-w-[1280px] px-4 py-24 sm:px-6 lg:px-10">
-        <p className="eyebrow mb-4">How it works</p>
-        <h2 data-section-title className="max-w-3xl text-[36px] font-medium leading-[1.02] tracking-[-0.035em] sm:text-[56px]">
-          Four steps to <span className="display italic text-gold-gradient">calm money.</span>
-        </h2>
-        <div className="relative mt-16">
-          <div className="absolute left-0 right-0 top-6 hidden h-px bg-white/10 md:block">
-            <div data-steps-line className="h-full origin-left bg-gradient-to-r from-brand-600 via-brand-300 to-ai" />
-          </div>
-          <ol className="grid gap-8 md:grid-cols-4">
-            {STEPS.map((s, i) => (
-              <li key={s.title} data-step className="relative">
-                <span className="relative z-10 grid h-12 w-12 place-items-center rounded-2xl border border-line-strong bg-ink-850 text-brand-300 shadow-[0_0_30px_-8px_rgba(212,175,55,0.6)]">
-                  <s.icon className="h-5 w-5" strokeWidth={1.75} />
-                </span>
-                <p className="num mt-6 text-xs text-fg-faint">0{i + 1}</p>
-                <h3 className="mt-1 text-lg font-medium">{s.title}</h3>
-                <p className="mt-1.5 text-[15px] leading-relaxed text-fg-muted">{s.body}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* Stats */}
-      <section id="stats" className="mx-auto max-w-[1280px] px-4 py-20 sm:px-6 lg:px-10">
-        <div className="grid gap-px overflow-hidden rounded-xl3 border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            [80, '%', 'prediction range on every forecast'],
-            [12, ' mo', 'forecast horizon, per category'],
-            [6, '', 'spending categories tracked'],
-            [100, '%', 'of advice grounded in your own data'],
-          ].map(([n, suffix, label]) => (
-            <div key={label} className="bg-ink-900/90 p-8">
-              <p className="num text-5xl text-gold-gradient" data-count={n} data-suffix={suffix}>0{suffix}</p>
-              <p className="mt-3 text-sm text-fg-muted">{label}</p>
+              {!reduced && <div ref={copyB} style={{ opacity: 0 }} className="pointer-events-none absolute inset-x-4 top-[clamp(1rem,4.5svh,3.25rem)] sm:inset-x-8 lg:inset-x-12">{forecastCopy}</div>}
             </div>
-          ))}
-        </div>
-      </section>
+            <div className={cn(WRAP, 'min-h-[230px] flex-1 pb-3 pt-6')}>
+              <div ref={boxRef} className="h-full min-h-[230px] w-full">
+                {flat && <MonthThread ref={threadRef} className="h-full min-h-[230px] w-full" />}
+              </div>
+            </div>
+            {reduced && <div className={cn(WRAP, 'relative z-10 pb-20')}>{forecastCopy}</div>}
+            <p className={cn(WRAP, 'relative z-10 pb-4 text-[13px] text-fg-faint')}>Sample data. Bigger beads are days with more spending.</p>
+          </div>
+        </section>
 
-      {/* CTA */}
-      <section className="mx-auto max-w-[1280px] px-4 pb-24 pt-10 sm:px-6 lg:px-10">
-        <div data-cta-card className="panel relative overflow-hidden px-6 py-20 text-center sm:px-16">
-          <div className="pointer-events-none absolute left-1/2 top-0 h-80 w-[60%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-500/25 blur-[100px]" />
-          <LogoMark size={56} className="relative mx-auto" />
-          <h2 data-section-title className="relative mx-auto mt-8 max-w-2xl text-[34px] font-medium leading-[1.02] tracking-[-0.035em] sm:text-[52px]">
-            Your next month, <span className="display italic text-gold-gradient">already understood.</span>
-          </h2>
-          <p className="relative mx-auto mt-4 max-w-md text-fg-muted">Free while in early access. Add your first month in under a minute.</p>
-          <div className="relative mt-9 flex justify-center">
-            <Button size="lg" magnet className="h-13 px-8 text-[15px]" onClick={() => navigate(primaryCta.to)}>
-              {primaryCta.label} <ArrowUpRight className="h-4 w-4" />
-            </Button>
+        {/* What people log, as they say it */}
+        <div className="relative overflow-hidden border-y border-line bg-surface py-5" aria-hidden="true">
+          <div className="marquee">
+            {[...TICKER, ...TICKER].map(([t, c], i) => (
+              <span key={i} className="mr-10 flex items-center gap-3 whitespace-nowrap text-[17px] text-fg-muted">
+                {t}<span className="rounded-full px-2.5 py-0.5 text-sm font-medium text-white" style={{ background: CATEGORY_COLORS[c] }}>{c}</span>
+              </span>
+            ))}
           </div>
         </div>
-      </section>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-fg-faint sm:flex-row sm:px-6 lg:px-10">
-          <Logo size={26} />
-          <p>Educational tool — not investment, tax or legal advice.</p>
-          <p>© {new Date().getFullYear()} FinSight AI</p>
+        {/* Advisor */}
+        <section id="advisor" className="scroll-mt-[72px] py-20 lg:flex lg:min-h-[calc(100svh-72px)] lg:flex-col lg:justify-center lg:py-14">
+          <div className={WRAP}>
+            <div className="mb-8 grid gap-4 lg:grid-cols-2 lg:items-end lg:gap-16">
+              <h2 data-reveal className="headline max-w-[15ch] text-[2.25rem] sm:text-[3.25rem]">An advisor that shows its sources</h2>
+              <p className="max-w-[52ch] text-[17px] leading-relaxed text-fg-muted">
+                It answers in English, Hindi or Hinglish. Every figure comes from your data, every rule from a dated source, and it saves nothing until you confirm.
+              </p>
+            </div>
+            <div data-reveal><AdvisorFrame /></div>
+            <p className="mt-4 text-[13px] text-fg-faint">Sample conversation.</p>
+          </div>
+        </section>
+
+        {/* Unusual spending */}
+        <section id="unusual" className="on-deep relative scroll-mt-[72px] overflow-hidden bg-ground py-20 lg:flex lg:min-h-[calc(100svh-72px)] lg:flex-col lg:justify-center lg:py-14">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(50% 60% at 82% 40%, var(--glow-rani), transparent 70%)' }} />
+          <div className={cn(WRAP, 'relative grid gap-10 lg:grid-cols-[1fr_1.35fr] lg:items-center lg:gap-16')}>
+            <div>
+              <h2 data-reveal className="headline max-w-[14ch] text-[2.25rem] sm:text-[3.25rem]">Alerts for spending that is unusual for you</h2>
+              <p data-reveal className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-fg-muted">
+                Each category is compared with your own earlier months and scaled to your income, so a pay rise never reads as a spike.
+              </p>
+              <dl data-reveal className="mt-8 grid max-w-md grid-cols-2 gap-6 border-t border-line-strong pt-6">
+                <div><dt className="text-[15px] text-fg-muted">Above your usual</dt><dd className="figure mt-1 text-[2.25rem] text-brand-300">₹11,098</dd></div>
+                <div><dt className="text-[15px] text-fg-muted">Chance of overspending</dt><dd className="figure mt-1 text-[2.25rem] text-pos">4%</dd></div>
+              </dl>
+            </div>
+            <div data-reveal>
+              <Suspense fallback={<div className="h-[320px] sm:h-[460px]" />}>
+                <SpikeTowers data={SHOPPING} className="h-[320px] sm:h-[460px]" label="Sample shopping spend by month: about 5,000 rupees from June to October, 16,318 in November." />
+              </Suspense>
+              <ul className="grid grid-cols-6 text-center text-sm">
+                {SHOPPING.map(([m, v], i) => <li key={m} className={i === SHOPPING.length - 1 ? 'text-brand-300' : 'text-fg-muted'}><span className="num block font-semibold">{inr(v)}</span>{m}</li>)}
+              </ul>
+              <p className="mt-4 text-[13px] text-fg-faint">Shopping by month. Sample data.</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Logging */}
+        <section id="logging" className="scroll-mt-[72px] bg-ground py-20 lg:flex lg:min-h-[calc(100svh-72px)] lg:flex-col lg:justify-center lg:py-14">
+          <div className={WRAP}>
+            <div className="mb-8 grid gap-4 lg:grid-cols-2 lg:items-end lg:gap-16">
+              <h2 data-reveal className="headline max-w-[14ch] text-[2.25rem] sm:text-[3.25rem]">Five ways to log your spending</h2>
+              <p className="max-w-[52ch] text-[17px] leading-relaxed text-fg-muted">Whatever you give it, you check the entries before they are saved. Likely duplicates start unticked.</p>
+            </div>
+            <ul className="border-t border-line-strong">
+              {LOGGING.map((row) => (
+                <li key={row.way} data-reveal className="group grid gap-2 border-b border-line py-5 transition-colors duration-300 hover:bg-surface md:grid-cols-[13rem_1fr_auto] md:items-center md:gap-8">
+                  <span className="title flex items-center gap-3 text-lg"><row.icon className="h-5 w-5 text-link transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6" strokeWidth={1.9} aria-hidden="true" />{row.way}</span>
+                  <span className="text-[17px] text-fg-muted">{row.give}</span>
+                  <span className="flex flex-wrap gap-2 md:justify-end">{row.read.map(([c, a, m]) => <Pill key={m} category={c} amount={a} merchant={m} />)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      </main>
+
+      {/* Close */}
+      <footer className="relative flex min-h-[calc(100svh-72px)] flex-col overflow-hidden bg-ground">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(55% 60% at 74% 46%, var(--glow-jamun), transparent 70%)' }} />
+        <div className={cn(WRAP, 'relative grid flex-1 items-center gap-10 py-16 lg:grid-cols-[1fr_1.1fr]')}>
+          <div>
+            <h2 data-reveal className="headline max-w-[13ch] text-[2.75rem] sm:text-[4.25rem]">Your first month takes a minute</h2>
+            <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-fg-muted">Add one month of totals and the forecast starts. Free while FinSight is in early access.</p>
+            <div className="mt-8"><Link to={cta.to} data-magnet className="inline-block"><Button size="lg">{cta.label}</Button></Link></div>
+          </div>
+          <Suspense fallback={<div className="h-[340px] lg:h-[560px]" />}><KolamScene cols={6} rows={5} energy={0.6} spin={0.4} lean={-0.5} className="h-[340px] w-full lg:h-[560px]" /></Suspense>
+        </div>
+        <div className="border-t border-line">
+          <div className={cn(WRAP, 'flex flex-col gap-4 py-7 text-sm text-fg-muted sm:flex-row sm:items-center sm:justify-between')}>
+            <Logo size={28} />
+            <p>Educational tool. Not investment, tax or legal advice.</p>
+            <p>© {new Date().getFullYear()} FinSight AI</p>
+          </div>
         </div>
       </footer>
     </div>

@@ -1,16 +1,13 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LogoMark } from './Logo';
+import Kolam from './Kolam';
 
 export function FullScreenLoader() {
   return (
-    <div className="grid min-h-dvh place-items-center bg-ink-900">
-      <div className="flex flex-col items-center gap-4">
-        <div className="relative">
-          <span className="absolute inset-0 animate-ping rounded-2xl bg-brand-500/20" />
-          <LogoMark size={52} animate className="relative" />
-        </div>
-        <p className="text-xs text-fg-faint">Loading FinSight…</p>
+    <div className="grid min-h-dvh place-items-center bg-ground" role="status">
+      <div className="flex flex-col items-center gap-5">
+        <Kolam cols={4} rows={3} running stroke={3.4} className="w-32 text-link drop-shadow-[0_0_14px_rgb(95_207_168/0.45)]" />
+        <p className="text-[15px] text-fg-muted">Loading FinSight</p>
       </div>
     </div>
   );

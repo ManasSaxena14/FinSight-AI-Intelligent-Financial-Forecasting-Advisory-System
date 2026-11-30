@@ -11,10 +11,4 @@ export const mlService = {
     const { data } = await apiClient.get('/ml/insights', { params: { months } });
     return data;
   },
-
-  /** Stateless rule-based health score for arbitrary numbers (used by what-if). */
-  getHealthScore: async ({ income, expenses }) => {
-    const { data } = await apiClient.post('/ml/health-score', { income, expenses });
-    return data;
-  },
 };

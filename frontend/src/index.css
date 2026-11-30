@@ -1,210 +1,293 @@
 @import "tailwindcss";
 
+/* Anek (Ek Type): one variable family, weight and width. Self-hosted. */
+@font-face {
+  font-family: "Anek"; font-style: normal; font-display: swap;
+  font-weight: 100 800; font-stretch: 75% 125%;
+  src: url("/fonts/anek-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Anek"; font-style: normal; font-display: swap;
+  font-weight: 100 800; font-stretch: 75% 125%;
+  src: url("/fonts/anek-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
+}
+@font-face {
+  font-family: "Anek"; font-style: normal; font-display: swap;
+  font-weight: 400 700;
+  src: url("/fonts/anek-devanagari.woff2") format("woff2");
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+A830-A839, U+A8E0-A8FF;
+}
+
 /* ── Design tokens ─────────────────────────────────────────────────────────
-   Obsidian surfaces, a single gold accent, semantic green/red, and a cool
-   "AI" violet used only for model-generated content. */
+   Private-bank night. Graphite ground; champagne acts; jade links and measures;
+   copper looks ahead; sapphire is the advisor; slate fills out the weave.
+   Change a colour here and the whole interface follows. The 3D ramp lives in
+   src/three/weave.js. */
 @theme {
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-sans: "Anek", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Anek", ui-sans-serif, system-ui, sans-serif;
 
-  --color-ink-950: #050608;
-  --color-ink-900: #08090c;
-  --color-ink-850: #0c0e12;
-  --color-ink-800: #111318;
-  --color-ink-750: #161920;
-  --color-ink-700: #1d2129;
+  --color-deep-950: #17120a;
+  --color-deep-800: #1f3358;
 
-  --color-fg: #eceef1;
-  --color-fg-muted: #a3a9b3;
-  --color-fg-faint: #6f7682;
+  --color-ground: #0b0e14;
+  --color-surface: #121722;
+  --color-sunk: #181e2b;
+  --color-sunk-2: #202838;
+  --color-track: #283143;
 
-  --color-line: rgb(255 255 255 / 0.07);
-  --color-line-strong: rgb(255 255 255 / 0.12);
+  --color-fg: #f4f6fa;
+  --color-fg-muted: #b8c0cf;
+  --color-fg-faint: #8d97aa;
 
-  --color-brand-50: #fdf9ec;
-  --color-brand-100: #f8eecb;
-  --color-brand-200: #f0dc95;
-  --color-brand-300: #e8c967;
-  --color-brand-400: #ddb94a;
-  --color-brand-500: #d4af37;
-  --color-brand-600: #b08e22;
-  --color-brand-700: #86691a;
-  --color-brand-900: #3b2f0c;
+  --color-line: #222a3a;
+  --color-line-strong: #3a4559;
+  --color-ctl: #6c7890;
 
-  --color-pos: #34d399;
-  --color-neg: #f87171;
-  --color-warn: #fbbf24;
-  --color-ai: #a78bfa;
-  --color-info: #7dd3fc;
+  --color-brand-300: #f0d8a8;
+  --color-brand-400: #e6c788;
+  --color-brand-500: #d9b46a;
 
-  --radius-xl2: 1.25rem;
-  --radius-xl3: 1.75rem;
+  --color-link: #5fcfa8;
+  --color-kesar: #e0976a;
+  --color-kesar-deep: #2a1d16;
+  --color-firozi: #7ea6ff;
+  --color-zari: #e6c788;
+  --color-neel: #9aa8c8;
 
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --color-pos: #63d69b;
+  --color-neg: #f07a7a;
+  --color-warn: #e8b85c;
+  --color-ai: #7ea6ff;
+  --color-info: #7ea6ff;
 
-  --shadow-panel: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 24px 48px -24px rgb(0 0 0 / 0.6);
-  --shadow-glow: 0 0 0 1px rgb(212 175 55 / 0.35), 0 10px 40px -10px rgb(212 175 55 / 0.45);
+  --glow-rani: rgb(126 166 255 / 0.16);
+  --glow-kesar: rgb(230 199 136 / 0.08);
+  --glow-jamun: rgb(39 64 107 / 0.55);
+  --glow-firozi: rgb(95 207 168 / 0.06);
+
+  --radius-ctl: 0.75rem;
+  --radius-panel: 1.25rem;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* The lit surface: same roles on deep sapphire ink. */
+.on-deep {
+  --color-ground: #111b2e;
+  --color-surface: #16233a;
+  --color-sunk: #1a2942;
+  --color-sunk-2: #223452;
+  --color-track: #2a3d5e;
+  --color-fg: #f5f7fb;
+  --color-fg-muted: #c2cbdc;
+  --color-fg-faint: #9daac2;
+  --color-line: #243656;
+  --color-line-strong: #3b5179;
+  --color-ctl: #7c8fb2;
+  color: var(--color-fg);
 }
 
 @layer base {
   html {
     color-scheme: dark;
+    background: var(--color-ground);
     -webkit-tap-highlight-color: transparent;
+    scrollbar-color: var(--color-line-strong) transparent;
   }
   body {
-    @apply bg-ink-900 text-fg antialiased;
+    @apply bg-ground text-fg antialiased;
     font-family: var(--font-sans);
-    font-feature-settings: "ss01", "cv11";
+    font-size: 1rem;
+    line-height: 1.5;
     text-rendering: optimizeLegibility;
   }
-  ::selection {
-    background: rgb(212 175 55 / 0.35);
-    color: #fff;
-  }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button, [role="button"], summary, label[for], select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  ::selection { background: var(--color-brand-400); color: var(--color-deep-950); }
+  input, textarea { caret-color: var(--color-brand-500); }
   :focus-visible {
-    outline: 2px solid var(--color-brand-400);
+    outline: 2px solid var(--color-link);
     outline-offset: 2px;
-    border-radius: 6px;
   }
   input[type="number"]::-webkit-inner-spin-button,
-  input[type="number"]::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-  input[type="number"] { -moz-appearance: textfield; }
-  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.8); cursor: pointer; }
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+  input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.6; }
 
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb {
-    background: rgb(255 255 255 / 0.08);
+    background: var(--color-line-strong);
     border-radius: 999px;
-    border: 2px solid transparent;
+    border: 3px solid transparent;
     background-clip: padding-box;
   }
-  ::-webkit-scrollbar-thumb:hover { background-color: rgb(212 175 55 / 0.35); }
 }
 
 @layer components {
-  /* Surfaces */
+  /* Surfaces: a panel is a plain white sheet; depth is reserved for things that float. */
   .panel {
-    @apply relative rounded-xl3 border border-line bg-ink-850/80 backdrop-blur-xl;
-    box-shadow: var(--shadow-panel);
+    @apply relative min-w-0 border border-line;
+    border-radius: var(--radius-panel);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--color-sunk) 60%, var(--color-surface)), var(--color-surface) 45%);
   }
-  .panel-hover {
-    transition: border-color 0.4s var(--ease-out-expo), transform 0.4s var(--ease-out-expo), background-color 0.4s;
+  /* Light that follows the pointer along an edge (--mx/--my set in lib/motion). */
+  .lit { position: relative; }
+  .panel::before, .lit::before {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 1;
+    background: radial-gradient(280px circle at var(--mx, -400px) var(--my, -400px), var(--color-link), color-mix(in srgb, var(--color-brand-400) 80%, transparent) 45%, transparent 74%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0; transition: opacity 320ms ease;
   }
-  .panel-hover:hover {
-    @apply border-line-strong bg-ink-800/80;
-  }
-  .panel-inset {
-    @apply rounded-xl2 border border-line bg-white/[0.02];
-  }
+  @media (hover: hover) and (pointer: fine) { .panel:hover::before, .lit:hover::before { opacity: 1; } }
+  .floating { box-shadow: 0 2px 8px rgb(0 0 0 / 0.4), 0 34px 80px -24px rgb(0 0 0 / 0.85); }
 
-  /* Gradient hairline border that follows the pointer (set --mx/--my via JS) */
-  .spotlight {
-    background-image: radial-gradient(
-      420px circle at var(--mx, 50%) var(--my, 0%),
-      rgb(212 175 55 / 0.10),
-      transparent 45%
-    );
+  /* Primary action: marigold with a travelling sheen and a warm pool of light under it. */
+  .btn-primary {
+    position: relative; overflow: hidden; isolation: isolate;
+    background-color: var(--color-brand-400); color: var(--color-deep-950);
+    box-shadow: 0 12px 32px -12px rgb(230 199 136 / 0.39);
+    transition: transform 140ms var(--ease-out), box-shadow 260ms var(--ease-out), background-color 160ms ease;
   }
+  .btn-primary::after {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%);
+    transform: translateX(-110%);
+  }
+  .btn-primary:active:not(:disabled) { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:disabled) { background-color: var(--color-brand-300); box-shadow: 0 18px 46px -12px rgb(230 199 136 / 0.59); }
+    .btn-primary:hover:not(:disabled)::after { transform: translateX(110%); transition: transform 700ms var(--ease-out); }
+  }
+  .btn-primary:disabled { box-shadow: none; }
 
-  /* Typography */
-  .eyebrow {
-    @apply text-[11px] font-medium uppercase tracking-[0.18em] text-fg-faint;
+  /* Headline words rise out of a mask, one after another */
+  .word { display: inline-block; overflow: hidden; vertical-align: top; padding: 0.06em 0.04em 0.2em 0; margin: -0.06em -0.04em -0.2em 0; }
+  .word > span { display: inline-block; animation: word-up 900ms var(--ease-expo) both; animation-delay: calc(var(--d, 0ms) + var(--i) * 60ms); }
+
+  /* Sequenced blocks: armed by script, so nothing is hidden without it */
+  .seq-armed > * { opacity: 0; }
+  .seq-on > * { animation: seq-in 620ms var(--ease-expo) both; animation-delay: calc(var(--i, 0) * 1ms); }
+
+  .marquee { display: flex; width: max-content; animation: marquee 46s linear infinite; }
+  .marquee:hover { animation-play-state: paused; }
+  .panel-inset { @apply rounded-ctl bg-sunk; }
+  /* Related numbers on one sheet: hairlines come from the gap, so any column count works. */
+  .stat-strip { display: grid; overflow: hidden; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--color-line); }
+  .stat-strip > * { background: var(--color-surface); }
+  @media (min-width: 64rem) { .stat-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+  /* Type voices, all one family on its width axis */
+  .title {
+    font-stretch: 112%;
+    font-weight: 600;
+    letter-spacing: -0.022em;
+    line-height: 1.06;
   }
-  .display {
-    font-family: var(--font-display);
-    font-weight: 400;
-    letter-spacing: -0.01em;
+  .headline {
+    font-stretch: 122%;
+    font-weight: 600;
+    letter-spacing: -0.032em;
+    line-height: 1.0;
   }
   .num {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-stretch: 100%;
+    font-weight: 500;
+    letter-spacing: -0.012em;
   }
-  .text-gold-gradient {
-    background: linear-gradient(100deg, #f8eecb 0%, #d4af37 45%, #b08e22 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+  .figure {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-stretch: 108%;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1;
   }
 
   /* Form controls */
   .field {
-    @apply h-11 w-full rounded-xl border border-line bg-white/[0.03] px-3.5 text-sm text-fg placeholder:text-fg-faint outline-none transition;
+    @apply h-11 w-full rounded-ctl border border-ctl bg-surface px-3.5 text-[15px] text-fg placeholder:text-fg-faint outline-none;
+    transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
   }
-  .field:hover { @apply border-line-strong; }
-  .field:focus { @apply border-brand-500/60 bg-white/[0.05]; box-shadow: 0 0 0 4px rgb(212 175 55 / 0.10); }
-  .field-label { @apply mb-1.5 block text-xs font-medium text-fg-muted; }
+  .field:hover { border-color: var(--color-fg-faint); }
+  .field:focus { border-color: var(--color-link); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-link) 18%, transparent); }
+  .field-label { @apply mb-1.5 block text-sm font-medium text-fg; }
+  .well {
+    @apply rounded-ctl border border-ctl bg-surface;
+    transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  }
+  .well:focus-within { border-color: var(--color-link); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-link) 18%, transparent); }
 
   .range {
-    @apply h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/10;
-    background-image: linear-gradient(var(--color-brand-500), var(--color-brand-500));
+    @apply w-full cursor-pointer appearance-none bg-transparent;
+    height: 1.5rem;
+    background-image: linear-gradient(var(--color-link), var(--color-link));
     background-repeat: no-repeat;
+    background-position: 0 50%;
+    --range-h: 6px;
+    position: relative;
+    background-clip: content-box;
+    padding-block: calc((1.5rem - var(--range-h)) / 2);
   }
+  .range::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--color-track) 70%, transparent); }
+  .range::-moz-range-track { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--color-track) 70%, transparent); }
   .range::-webkit-slider-thumb {
-    @apply h-4 w-4 appearance-none rounded-full border-2 border-ink-900 bg-brand-400;
-    box-shadow: 0 0 0 4px rgb(212 175 55 / 0.2);
-    transition: transform 0.2s;
+    @apply appearance-none rounded-full;
+    width: 20px; height: 20px; margin-top: -7px;
+    background: var(--color-surface);
+    border: 5px solid var(--color-link);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+    transition: transform 160ms var(--ease-out);
   }
-  .range::-webkit-slider-thumb:hover { transform: scale(1.2); }
-  .range::-moz-range-thumb {
-    @apply h-4 w-4 rounded-full border-2 border-ink-900 bg-brand-400;
+  .range::-moz-range-thumb { width: 12px; height: 12px; background: var(--color-surface); border: 5px solid var(--color-link); border-radius: 999px; }
+  .range:active::-webkit-slider-thumb { transform: scale(1.12); }
+
+  .chip {
+    @apply inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[13px] text-fg-muted;
   }
 
-  /* Chips */
-  .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-fg-muted;
-  }
+  /* Anything pressable answers the press */
+  .press { transition: transform 140ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
+  .press:active { transform: scale(0.97); }
+
+  .link { color: var(--color-link); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; transition: text-decoration-color 160ms ease; }
+  .link:hover { text-decoration-color: currentColor; }
+
+  /* The kolam line */
+  .recharts-line-curve { filter: drop-shadow(0 0 7px rgb(95 207 168 / 0.22)); }
+  .kolam-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 }
 
 @layer utilities {
-  .bg-grid {
-    background-image:
-      linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
-    background-size: 56px 56px;
-    mask-image: radial-gradient(ellipse at 50% 0%, black 20%, transparent 70%);
-  }
-  .bg-noise::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0.035;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-  .shimmer {
-    background: linear-gradient(90deg, rgb(255 255 255 / 0.03) 0%, rgb(255 255 255 / 0.08) 50%, rgb(255 255 255 / 0.03) 100%);
-    background-size: 200% 100%;
-    animation: shimmer 1.6s linear infinite;
-  }
-  @keyframes shimmer {
-    from { background-position: 200% 0; }
-    to { background-position: -200% 0; }
-  }
+  .skeleton { background: linear-gradient(100deg, var(--color-sunk) 30%, var(--color-sunk-2) 50%, var(--color-sunk) 70%); background-size: 220% 100%; animation: sheen 1.5s linear infinite; }
+  @keyframes sheen { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+  @keyframes word-up { from { transform: translateY(108%) rotate(4deg); } to { transform: none; } }
+  @keyframes seq-in { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+  @keyframes halo { 0%, 100% { opacity: 0.35; transform: scale(1); } 50% { opacity: 0.8; transform: scale(1.12); } }
   .caret::after {
-    content: "";
-    display: inline-block;
-    width: 0.5ch;
-    height: 1em;
-    margin-left: 2px;
-    vertical-align: -0.15em;
-    background: var(--color-brand-400);
+    content: ""; display: inline-block; width: 0.5ch; height: 1em; margin-left: 2px;
+    vertical-align: -0.15em; border-radius: 2px; background: var(--color-link);
     animation: blink 1s steps(1) infinite;
   }
   @keyframes blink { 50% { opacity: 0; } }
-  @keyframes gate {
-    0% { transform: translateX(-120%); }
-    100% { transform: translateX(380%); }
-  }
-  @keyframes scrollhint {
-    0% { transform: translateY(-100%); }
-    100% { transform: translateY(200%); }
-  }
+  @keyframes kolam-run { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes kolam-draw { from { stroke-dashoffset: var(--from, 1); } }
+  @keyframes page-in { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } to { opacity: 1; transform: none; } }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.97); } to { opacity: 1; transform: none; } }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  .page-in { animation: page-in 480ms var(--ease-expo) both; }
+  .pop-in { animation: pop-in 180ms var(--ease-out) both; }
   .scrollbar-none { scrollbar-width: none; }
   .scrollbar-none::-webkit-scrollbar { display: none; }
 }
@@ -214,5 +297,6 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

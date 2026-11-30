@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import ProtectedRoute, { FullScreenLoader } from './components/ProtectedRoute';
 import Layout from './components/Layout';
+import { RequireBackend } from './components/BackendGate';
 
 const Landing = React.lazy(() => import('./pages/Landing'));
 const Login = React.lazy(() => import('./pages/Login'));
@@ -24,36 +25,39 @@ function App() {
         toastOptions={{
           duration: 3500,
           style: {
-            background: 'rgba(17, 19, 24, 0.92)',
-            color: '#eceef1',
-            backdropFilter: 'blur(16px)',
-            border: '1px solid rgba(255,255,255,0.1)',
-            borderRadius: '14px',
-            padding: '10px 14px',
-            fontSize: '14px',
-            fontFamily: 'Geist, system-ui, sans-serif',
-            boxShadow: '0 20px 40px -12px rgba(0,0,0,0.7)',
+            background: '#181e2b',
+            color: '#f4f6fa',
+            border: '1px solid #3a4559',
+            borderRadius: '12px',
+            padding: '10px 16px',
+            fontSize: '15px',
+            fontFamily: 'Anek, system-ui, sans-serif',
+            boxShadow: '0 18px 40px -14px rgba(0,0,0,0.8)',
           },
-          success: { iconTheme: { primary: '#34d399', secondary: '#08090c' } },
-          error: { iconTheme: { primary: '#f87171', secondary: '#08090c' } },
+          success: { iconTheme: { primary: '#5fcfa8', secondary: '#181e2b' } },
+          error: { iconTheme: { primary: '#f07a7a', secondary: '#181e2b' } },
         }}
       />
       <Suspense fallback={<FullScreenLoader />}>
         <Routes>
           <Route path="/welcome" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
 
-          <Route element={<ProtectedRoute />}>
-            <Route element={<Layout />}>
-              <Route path="/" element={<Suspense fallback={null}><Dashboard /></Suspense>} />
-              <Route path="/add-expense" element={<Suspense fallback={null}><AddExpense /></Suspense>} />
-              <Route path="/analytics" element={<Suspense fallback={null}><Analytics /></Suspense>} />
-              <Route path="/advisor" element={<Suspense fallback={null}><Advisor /></Suspense>} />
-              <Route path="/plans" element={<Suspense fallback={null}><Plans /></Suspense>} />
-              <Route path="/profile" element={<Suspense fallback={null}><Profile /></Suspense>} />
-              <Route path="/goals" element={<Suspense fallback={null}><Goals /></Suspense>} />
-              <Route path="/how-it-works" element={<Suspense fallback={null}><HowItWorks /></Suspense>} />
+          {/* Everything below talks to the API, so it waits for the server to be awake. */}
+          <Route element={<RequireBackend />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+
+            <Route element={<ProtectedRoute />}>
+              <Route element={<Layout />}>
+                <Route path="/" element={<Suspense fallback={null}><Dashboard /></Suspense>} />
+                <Route path="/add-expense" element={<Suspense fallback={null}><AddExpense /></Suspense>} />
+                <Route path="/analytics" element={<Suspense fallback={null}><Analytics /></Suspense>} />
+                <Route path="/advisor" element={<Suspense fallback={null}><Advisor /></Suspense>} />
+                <Route path="/plans" element={<Suspense fallback={null}><Plans /></Suspense>} />
+                <Route path="/profile" element={<Suspense fallback={null}><Profile /></Suspense>} />
+                <Route path="/goals" element={<Suspense fallback={null}><Goals /></Suspense>} />
+                <Route path="/how-it-works" element={<Suspense fallback={null}><HowItWorks /></Suspense>} />
+              </Route>
             </Route>
           </Route>
 

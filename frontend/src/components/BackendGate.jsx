@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw, ServerCog } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { Link, Outlet } from 'react-router-dom';
 import { API_URL } from '../api/client';
-import { LogoMark } from './Logo';
+import { markBackendReady } from '../lib/backend';
+import Kolam from './Kolam';
+import Logo from './Logo';
+import { Button } from './ui';
 
 const POLL_MS = 3000;
 const REQUEST_TIMEOUT_MS = 8000;
@@ -37,22 +40,23 @@ const STEPS = [
   'Almost there',
 ];
 
+const BackendContext = createContext(null);
+
 /**
- * Holds the whole app back until the API answers /api/health, so the interface
- * never loads against a sleeping backend. A recent success skips the wait.
+ * Checks the API in the background from the moment the app opens. It renders its children
+ * straight away; routes that need the API are wrapped in <RequireBackend />.
  */
 export default function BackendGate({ children }) {
   const [ready, setReady] = useState(() => Date.now() - readStamp() < FRESH_MS);
   const [failed, setFailed] = useState(false);
-  const [seconds, setSeconds] = useState(0);
+  const [startedAt, setStartedAt] = useState(() => Date.now());
   const [attempt, setAttempt] = useState(0);
-  const startedRef = useRef(Date.now());
 
   // Wait for the backend (or re-check quietly in the background if we think it's awake).
   useEffect(() => {
     let cancelled = false;
     let timer;
-    startedRef.current = Date.now();
+    const began = Date.now();
 
     const tick = async () => {
       const ok = await pingBackend();
@@ -61,23 +65,11 @@ export default function BackendGate({ children }) {
         writeStamp();
         setFailed(false);
         setReady(true);
-        try {
-          const token = localStorage.getItem('token');
-          if (!token || window.location.pathname === '/login' || window.location.pathname === '/register') {
-            if (window.location.pathname !== '/welcome') {
-              window.location.replace('/welcome');
-            }
-          }
-        } catch {
-          /* storage unavailable */
-        }
         return;
       }
-      if (ready) {
-        // Looked awake from a recent visit but isn't: fall back to the waiting screen.
-        setReady(false);
-      }
-      if (Date.now() - startedRef.current > GIVE_UP_MS) {
+      // If it looked awake from a recent visit but isn't, fall back to the waiting screen.
+      setReady(false);
+      if (Date.now() - began > GIVE_UP_MS) {
         setFailed(true);
         return;
       }
@@ -85,15 +77,11 @@ export default function BackendGate({ children }) {
     };
     tick();
     return () => { cancelled = true; clearTimeout(timer); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 
-  // Seconds counter for the waiting screen.
   useEffect(() => {
-    if (ready || failed) return undefined;
-    const id = setInterval(() => setSeconds(Math.floor((Date.now() - startedRef.current) / 1000)), 500);
-    return () => clearInterval(id);
-  }, [ready, failed, attempt]);
+    if (ready) markBackendReady();
+  }, [ready]);
 
   // Keep the host awake while someone is using the app.
   useEffect(() => {
@@ -104,53 +92,66 @@ export default function BackendGate({ children }) {
 
   const retry = useCallback(() => {
     setFailed(false);
-    setSeconds(0);
+    setStartedAt(Date.now());
     setAttempt((a) => a + 1);
   }, []);
 
-  if (ready) return children;
+  return (
+    <BackendContext.Provider value={{ ready, failed, startedAt, retry }}>
+      {children}
+    </BackendContext.Provider>
+  );
+}
+
+const secondsSince = (time) => Math.floor((Date.now() - time) / 1000);
+
+function WaitingScreen({ failed, startedAt, retry }) {
+  const [seconds, setSeconds] = useState(() => secondsSince(startedAt));
+
+  useEffect(() => {
+    if (failed) return undefined;
+    const id = setInterval(() => setSeconds(secondsSince(startedAt)), 500);
+    return () => clearInterval(id);
+  }, [failed, startedAt]);
 
   const step = Math.min(STEPS.length - 1, Math.floor(seconds / 12));
+  // The line closes over about a minute, the usual wake-up time of the host.
+  const drawn = failed ? 0.12 : Math.min(0.96, 0.06 + seconds / 66);
   return (
-    <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-ink-900 px-6 text-fg">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute left-1/2 top-1/3 h-[60vh] w-[60vw] -translate-x-1/2 rounded-full bg-brand-500/[0.07] blur-[140px]" />
-      </div>
-      <div className="relative w-full max-w-sm text-center" role="status" aria-live="polite">
-        <div className="relative mx-auto mb-8 w-fit">
-          {!failed && <span className="absolute inset-0 animate-ping rounded-2xl bg-brand-500/20 [animation-duration:2s]" />}
-          <LogoMark size={64} animate className="relative" />
-        </div>
-
-        {failed ? (
-          <>
-            <ServerCog className="mx-auto mb-3 h-6 w-6 text-warn" strokeWidth={1.5} />
-            <h1 className="text-xl font-medium tracking-tight">The server isn't responding</h1>
-            <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-              It may still be starting up, or there may be a connection problem. Your data is safe.
-            </p>
-            <button onClick={retry}
-              className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-b from-brand-300 to-brand-500 px-5 text-sm font-medium text-ink-950">
-              <RefreshCw className="h-4 w-4" /> Try again
-            </button>
-          </>
-        ) : (
-          <>
-            <h1 className="text-xl font-medium tracking-tight">Starting FinSight AI</h1>
-            <p className="mt-2 text-sm text-fg-muted">{STEPS[step]}…</p>
-            <div className="mx-auto mt-6 h-1 w-48 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full w-1/3 animate-[gate_1.6s_ease-in-out_infinite] rounded-full bg-gradient-to-r from-brand-600 via-brand-300 to-brand-600" />
-            </div>
-            <p className="num mt-3 text-xs text-fg-faint">{seconds}s</p>
-            {seconds >= 20 && (
-              <p className="mx-auto mt-5 max-w-xs text-xs leading-relaxed text-fg-faint">
-                The first visit after a quiet period can take up to a minute while the server wakes up.
-                You won't need to do anything.
+    <div className="flex min-h-dvh flex-col bg-ground px-6 py-8 sm:px-12">
+      <Link to="/welcome" aria-label="FinSight AI home" className="w-fit"><Logo size={34} /></Link>
+      <div className="mx-auto grid w-full max-w-4xl flex-1 items-center gap-10 py-10 md:grid-cols-[1fr_1.1fr] md:gap-16">
+        <Kolam cols={6} rows={5} progress={drawn} draw duration={1100} lit={Math.round(drawn * 30)} stroke={2.8} className="mx-auto w-full max-w-[340px] text-link drop-shadow-[0_0_14px_rgb(95_207_168/0.45)]" />
+        <div role="status" aria-live="polite">
+          {failed ? (
+            <>
+              <h1 className="title text-[2rem]">The server isn't responding</h1>
+              <p className="mt-3 max-w-[44ch] text-[17px] leading-relaxed text-fg-muted">
+                It may still be starting up, or there may be a connection problem. Your data is safe.
               </p>
-            )}
-          </>
-        )}
+              <Button size="lg" className="mt-7" onClick={retry}>Try again</Button>
+            </>
+          ) : (
+            <>
+              <h1 className="title text-[2rem]">Starting FinSight AI</h1>
+              <p className="mt-3 text-[17px] text-fg-muted">{STEPS[step]}</p>
+              <p className="num mt-1 text-[15px] text-fg-faint" aria-hidden="true">{seconds} seconds</p>
+              {seconds >= 20 && (
+                <p className="mt-6 max-w-[44ch] text-[15px] leading-relaxed text-fg-muted">
+                  The first visit after a quiet period can take up to a minute while the server wakes up.
+                  You won't need to do anything.
+                </p>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
+}
+
+/** Route wrapper: shows the waiting screen until the API answers /api/health. */
+export function RequireBackend() {
+  const { ready, ...waiting } = useContext(BackendContext);
+  return ready ? <Outlet /> : <WaitingScreen {...waiting} />;
 }

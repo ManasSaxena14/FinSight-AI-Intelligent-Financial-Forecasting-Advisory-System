@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Camera, FileSpreadsheet, MessageSquareText, Sparkles, Upload } from 'lucide-react';
+import { Camera, FileSpreadsheet, MessageSquareText, Upload } from 'lucide-react';
 import { aiService, apiError } from '../api/aiService';
 import ProposalReview from './ProposalReview';
 import VoiceButton from './advisor/VoiceButton';
-import { Button } from './ui';
+import { Button, Segmented, Working } from './ui';
 import { cn } from '../lib/cn';
 
 const EXAMPLES = [
@@ -36,7 +36,7 @@ export function SmartAdd({ onSaved }) {
     setBusy('text');
     try {
       const r = await aiService.parseText(value);
-      if (!r.transactions.length) toast('No amounts found — try “450 on Swiggy”');
+      if (!r.transactions.length) toast('No amounts found. Try: 450 on Swiggy');
       else proposals.show({ ...r, source: 'ai-text' });
     } catch (err) {
       toast.error(apiError(err, 'Could not read that'));
@@ -73,36 +73,36 @@ export function SmartAdd({ onSaved }) {
   return (
     <div className="space-y-5 p-5 sm:p-6">
       <div>
-        <label htmlFor="smart-text" className="field-label flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5 text-ai" /> Describe it like a message</label>
-        <div className="flex items-start gap-2 rounded-2xl border border-line bg-white/[0.03] p-2 pl-4 focus-within:border-brand-500/50">
+        <label htmlFor="smart-text" className="field-label">Describe it like a message</label>
+        <div className="well flex items-start gap-1 p-1.5 pl-4">
           <textarea id="smart-text" value={text} rows={3} maxLength={2000} onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) parse(); }}
             placeholder="450 on Swiggy and 1.2k Uber yesterday, got salary 72000"
-            className="min-h-[72px] flex-1 resize-none bg-transparent py-1.5 text-[15px] text-fg outline-none placeholder:text-fg-faint" />
+            className="min-h-[112px] flex-1 resize-none bg-transparent py-2.5 text-lg leading-relaxed text-fg outline-none placeholder:text-fg-faint" />
           <VoiceButton onText={(t) => { setText(t); parse(t); }} />
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {EXAMPLES.map((ex) => (
             <button key={ex} type="button" onClick={() => setText(ex)}
-              className="rounded-full border border-line px-2.5 py-1 text-[12px] text-fg-faint hover:border-brand-500/40 hover:text-fg">{ex}</button>
+              className="press chip min-h-9 text-left hover:border-link hover:text-fg">{ex}</button>
           ))}
         </div>
       </div>
       <Button size="lg" className="w-full" onClick={() => parse()} isLoading={busy === 'text'} disabled={!text.trim() || !!busy}>
-        <Sparkles className="h-4 w-4" /> Read it
+        Read it
       </Button>
 
-      <div className="relative py-1 text-center text-[11px] text-fg-faint before:absolute before:inset-x-0 before:top-1/2 before:h-px before:bg-line">
-        <span className="relative bg-ink-850 px-3">or</span>
+      <div className="relative py-1 text-center text-sm text-fg-faint before:absolute before:inset-x-0 before:top-1/2 before:h-px before:bg-line">
+        <span className="relative bg-surface px-3">or</span>
       </div>
 
       <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => scan(e.target.files?.[0])} />
       <button type="button" onClick={() => fileRef.current?.click()} disabled={!!busy}
-        className="flex w-full items-center gap-4 rounded-2xl border border-dashed border-line-strong p-4 text-left transition hover:border-brand-500/50 hover:bg-white/[0.02]">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ai/10 text-ai"><Camera className="h-5 w-5" /></span>
+        className="press flex w-full items-center gap-4 rounded-ctl border border-dashed border-line-strong p-4 text-left hover:border-link hover:bg-sunk">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-ctl bg-sunk-2 text-link">{busy === 'receipt' ? <Working className="w-8" label="Reading receipt" /> : <Camera className="h-5 w-5" aria-hidden="true" />}</span>
         <span className="flex-1">
-          <span className="block text-sm text-fg">{busy === 'receipt' ? 'Reading receipt…' : 'Scan a receipt or bill'}</span>
-          <span className="block text-xs text-fg-faint">Take a photo or upload an image — the AI reads the merchant, date and total.</span>
+          <span className="block font-semibold text-fg">{busy === 'receipt' ? 'Reading receipt…' : 'Scan a receipt or bill'}</span>
+          <span className="block text-sm text-fg-muted">Take a photo or upload an image and the AI reads the merchant, date and total.</span>
         </span>
       </button>
     </div>
@@ -145,14 +145,8 @@ export function ImportStatement({ onSaved }) {
 
   return (
     <div className="space-y-5 p-5 sm:p-6">
-      <div className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-white/[0.02] p-1">
-        {[{ id: 'file', label: 'Statement file', icon: FileSpreadsheet }, { id: 'sms', label: 'Bank / UPI SMS', icon: MessageSquareText }].map((m) => (
-          <button key={m.id} type="button" onClick={() => setMode(m.id)}
-            className={cn('flex h-9 items-center justify-center gap-2 rounded-lg text-sm transition', mode === m.id ? 'bg-white/[0.08] text-fg' : 'text-fg-muted hover:text-fg')}>
-            <m.icon className="h-4 w-4" /> {m.label}
-          </button>
-        ))}
-      </div>
+      <Segmented label="Import from" value={mode} onChange={setMode}
+        options={[{ id: 'file', label: 'Statement file', icon: FileSpreadsheet }, { id: 'sms', label: 'Bank or UPI SMS', icon: MessageSquareText }]} />
 
       {mode === 'file' ? (
         <>
@@ -160,19 +154,19 @@ export function ImportStatement({ onSaved }) {
           <button type="button" onClick={() => fileRef.current?.click()} disabled={busy}
             onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)}
             onDrop={(e) => { e.preventDefault(); setDragging(false); onFile(e.dataTransfer.files?.[0]); }}
-            className={cn('flex w-full flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-12 text-center transition',
-              dragging ? 'border-brand-400 bg-brand-500/[0.06]' : 'border-line-strong hover:border-brand-500/50 hover:bg-white/[0.02]')}>
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/[0.04] text-brand-300"><Upload className="h-5 w-5" /></span>
-            <span className="text-sm text-fg">{busy ? 'Reading statement…' : 'Drop a CSV or PDF statement, or click to choose'}</span>
-            <span className="max-w-sm text-xs text-fg-faint">Works with most Indian bank exports (date, narration, debit/credit). Password-protected PDFs need unlocking first. Files are parsed and not stored.</span>
+            className={cn('flex w-full flex-col items-center gap-3 rounded-ctl border border-dashed px-6 py-14 text-center transition-colors duration-150',
+              dragging ? 'border-link bg-sunk-2' : 'border-line-strong hover:border-link hover:bg-sunk')}>
+            <span className="grid h-12 w-12 place-items-center rounded-ctl bg-sunk text-link">{busy ? <Working className="w-8" label="Reading statement" /> : <Upload className="h-5 w-5" aria-hidden="true" />}</span>
+            <span className="text-[17px] font-semibold text-fg">{busy ? 'Reading statement…' : 'Drop a CSV or PDF statement, or click to choose'}</span>
+            <span className="max-w-md text-sm leading-relaxed text-fg-muted">Works with most Indian bank exports (date, narration, debit/credit). Password-protected PDFs need unlocking first. Files are parsed and not stored.</span>
           </button>
         </>
       ) : (
         <>
           <textarea value={sms} onChange={(e) => setSms(e.target.value)} rows={7} maxLength={50000}
             placeholder={'Paste one or more bank/UPI SMS, e.g.\nRs.250.00 debited from A/c XX1234 on 05-10-26 to VPA swiggy@icici. UPI Ref 1234'}
-            className="field h-auto py-3 text-[13px] leading-relaxed" aria-label="Bank or UPI SMS text" />
-          <p className="text-xs text-fg-faint">OTP messages are ignored automatically.</p>
+            className="field h-auto py-3 text-[15px] leading-relaxed" aria-label="Bank or UPI SMS text" />
+          <p className="text-sm text-fg-muted">OTP messages are ignored automatically.</p>
           <Button size="lg" className="w-full" onClick={() => handle(aiService.importSms(sms))} isLoading={busy} disabled={!sms.trim()}>
             Read messages
           </Button>
