@@ -2,7 +2,7 @@
 
 **Intelligent financial forecasting and advisory platform for personal finance in India.**
 
-[![Frontend](https://img.shields.io/badge/Frontend-Vercel-000000?style=for-the-badge&logo=vercel)](https://fin-sight-ai-intelligent-financial.vercel.app)
+[![Frontend](https://img.shields.io/badge/Frontend-Vercel-000000?style=for-the-badge&logo=vercel)](https://finsight-ai-intelligent-financial.vercel.app)
 [![Backend](https://img.shields.io/badge/Backend-Render-46E3B7?style=for-the-badge&logo=render&logoColor=black)](https://finsight-ai-k2yh.onrender.com)
 [![Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/ManasSaxena14/FinSight-AI-Intelligent-Financial-Forecasting-Advisory-System)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
@@ -87,7 +87,7 @@ FinSight AI is built around three principles:
 
 ### User experience
 - Responsive React interface with a public landing page and interactive WebGL scenes built with three.js.
-- Motion design with GSAP (scroll-driven reveals, split-text headlines, route transitions), honouring the
+- Motion design with GSAP and CSS (scroll-driven weave, rising headlines, route transitions), honouring the
   `prefers-reduced-motion` setting.
 
 ---
@@ -313,7 +313,7 @@ advisor is instructed to recommend verification on incometax.gov.in for current 
   conversations) is labelled as data, and instruction-like phrases are neutralised.
 - **Advice boundaries:** the advisor does not recommend specific stocks, funds or cryptocurrencies, and
   declines unrelated tasks.
-- **Rate limiting:** per-user limits on AI endpoints and per-IP limits on login and registration.
+- **Rate limiting:** per-user limits on AI endpoints, per-IP limits on login and registration, and a per-account limit on login.
 - **Strict production startup:** with `ENV=production` the service refuses to start with a weak JWT
   secret, debug mode, wildcard CORS origins or a missing API key.
 - **Transport and headers:** CORS restricted to configured origins; the frontend sets HSTS,
@@ -327,7 +327,7 @@ advisor is instructed to recommend verification on incometax.gov.in for current 
 
 | Check | Scope | Result |
 |---|---|---|
-| Backend test suite | 92 tests; in-memory database, no network | All passing |
+| Backend test suite | 122 tests; in-memory database, no network | All passing |
 | Retrieval evaluation (CI gate) | 30 questions mapped to expected documents | hit@1 96.7%, hit@3 100%, MRR 0.98 |
 | Live advisor evaluation | 16 scenarios: tool use, citations, proposals, refusals, prompt injection, off-topic handling, Hindi and Hinglish replies | 16 of 16 after fixes (run with real model calls) |
 | Forecast backtest | Rolling one-step backtest on each user's history | Shown in the Analytics model transparency panel |
@@ -352,7 +352,7 @@ is available at `/docs` when the backend is running.
 | Goals | `POST/GET /api/premium/goals`, `PUT /api/premium/goals/{id}/contribute`, `DELETE /api/premium/goals/{id}` | Savings goals |
 | Planning | `POST /api/premium/scenario`, `GET /api/premium/smart-savings`, `GET /api/premium/budget-live` | Scenarios and savings tips |
 | Summaries | `POST /api/premium/summary`, `GET /api/premium/notifications` | AI monthly summary and notifications |
-| Advisor | `POST /api/advisor/chat` (SSE), `GET/PATCH/DELETE /api/advisor/conversations/...`, `POST /api/advisor/feedback`, `POST /api/advisor/transcribe`, `GET /api/advisor/suggestions` | Agent chat and conversations |
+| Advisor | `POST /api/advisor/chat` (SSE), `GET/PATCH/DELETE /api/advisor/conversations/...`, `POST /api/advisor/feedback`, `POST /api/advisor/cards/status`, `POST /api/advisor/transcribe`, `GET /api/advisor/suggestions` | Agent chat and conversations |
 | Smart input | `POST /api/ai/parse`, `GET /api/ai/categorize`, `POST /api/ai/import`, `POST /api/ai/receipt` | Proposals for review (never saved directly) |
 | Insights | `POST /api/ai/what-if`, `GET /api/ai/explain-change`, `GET /api/ai/recurring`, `GET /api/ai/goals/{id}/plan` | Scenarios, attribution, subscriptions, goal simulation |
 | Budgets | `GET /api/ai/budgets/suggest`, `GET /api/ai/budgets`, `PUT /api/ai/budgets` | Suggested and saved budgets with progress |
@@ -368,13 +368,13 @@ backward compatibility.
 
 | Area | Technologies |
 |---|---|
-| Frontend | React 19, Vite, Tailwind CSS 4, React Router, Recharts, three.js, GSAP (ScrollTrigger, SplitText, DrawSVG), Axios, lucide-react |
+| Frontend | React 19, Vite, Tailwind CSS 4, React Router, Recharts, three.js, GSAP (ScrollTrigger), Axios, lucide-react |
 | Backend | Python 3.14, FastAPI, Pydantic, Motor (async MongoDB), Gunicorn with Uvicorn workers |
 | Machine learning | NumPy, pandas, scikit-learn, SciPy |
 | AI | Groq API (gpt-oss, Qwen vision, Whisper), optional fastembed for embeddings |
 | Documents | pypdf |
 | Data | MongoDB Atlas |
-| Authentication | JWT (python-jose), bcrypt (passlib) |
+| Authentication | JWT (python-jose), bcrypt |
 | Testing and CI | pytest, httpx, ESLint, GitHub Actions |
 | Hosting | Vercel (frontend), Render or Docker (backend) |
 
@@ -390,7 +390,7 @@ backward compatibility.
 │   │   │                       Advisor, Goals, HowItWorks, Profile, Plans
 │   │   ├── components/         UI kit, layout, advisor chat and cards, smart input,
 │   │   │                       insight panels, goal planner, model card
-│   │   ├── three/              WebGL scenes (hero, AI core, spending skyline, ambient field)
+│   │   ├── three/              WebGL scenes (hero weave, kolam, spending skyline, dot field)
 │   │   ├── api/                API clients, including the SSE stream helper
 │   │   └── lib/                Formatting and motion utilities
 │   ├── vercel.json             SPA routing, caching and security headers
@@ -409,7 +409,6 @@ backward compatibility.
 │   │   ├── config.py, db.py, main.py
 │   ├── data/                   Synthetic reference dataset
 │   ├── tests/                  Offline pytest suite
-│   ├── evals/                  Retrieval and live advisor evaluation sets
 │   ├── requirements.txt        Pinned runtime dependencies
 │   ├── requirements-dev.txt    Test dependencies
 │   ├── requirements-rag.txt    Optional embedding search
@@ -451,7 +450,7 @@ The API starts on `http://127.0.0.1:8000`; documentation is at `/docs`.
 ```
 
 Starts the API, waits until `/api/health` reports healthy (database connected), and only then starts the
-frontend. In production the browser enforces the same order: the app does not load until the backend answers
+frontend. In production the browser enforces the same order: sign-in and every signed-in screen wait until the backend answers
 (see [DEPLOYMENT.md](DEPLOYMENT.md#backend-first-startup)).
 
 ### Frontend only
@@ -494,7 +493,6 @@ Frontend: `VITE_API_URL` (production only), for example `https://your-api.onrend
 ```bash
 cd backend
 python -m pytest tests               # unit, API and retrieval quality tests (offline)
-python -m evals.run_advisor_eval     # live advisor evaluation (requires GROQ_API_KEY)
 
 cd ../frontend
 npm run lint

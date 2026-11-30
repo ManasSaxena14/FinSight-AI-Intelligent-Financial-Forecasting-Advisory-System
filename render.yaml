@@ -34,7 +34,7 @@ services:
       - key: GROQ_API_KEY
         sync: false
       - key: ALLOWED_ORIGINS
-        sync: false   # JSON list, e.g. ["https://fin-sight-ai-intelligent-financial.vercel.app"]
+        sync: false   # JSON list, e.g. ["https://finsight-ai-intelligent-financial.vercel.app"]
       - key: RATE_LIMITS_ENABLED
         value: "true"
       - key: DIGEST_CRON_SECRET
