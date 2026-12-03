@@ -113,3 +113,24 @@ def test_saved_proposal_stays_saved(client, fake_db):
 def test_goal_name_cannot_be_blank(client):
     response = client.post("/api/premium/goals", json={"name": "   ", "target_amount": 100, "target_date": "2099-01-01"})
     assert response.status_code == 422
+
+
+def _production(**overrides):
+    from app.config import Settings
+
+    base = dict(ENV="production", DEBUG=False, JWT_SECRET_KEY="k" * 40, GROQ_API_KEY="key",
+                ALLOWED_ORIGINS=["https://app.example.com"])
+    return Settings(_env_file=None, **{**base, **overrides})
+
+
+def test_production_needs_the_frontend_origin():
+    _production().validate_startup()
+    with pytest.raises(RuntimeError, match="https://"):
+        _production(ALLOWED_ORIGINS=["http://localhost:5173"]).validate_startup()
+
+
+def test_default_origins_are_local_only():
+    from app.config import Settings
+
+    assert all(o.startswith("http://localhost") or o.startswith("http://127.0.0.1")
+               for o in Settings(_env_file=None).ALLOWED_ORIGINS)

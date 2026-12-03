@@ -477,7 +477,7 @@ Backend settings are read from environment variables or `backend/.env`. See `bac
 | `JWT_SECRET_KEY` | Yes (production) | none | 32+ character random secret |
 | `JWT_EXPIRATION_MINUTES` | No | `60` | Session length |
 | `ENV` | No | `development` | `production` enables strict startup checks |
-| `ALLOWED_ORIGINS` | Yes (production) | local and project origins | JSON list of allowed frontend origins |
+| `ALLOWED_ORIGINS` | Yes (production) | `localhost:5173` only | JSON list of allowed frontend origins; production needs at least one `https://` address |
 | `GROQ_API_KEY` | Yes (production) | none | Groq API key |
 | `GROQ_CHAT_MODEL`, `GROQ_FAST_MODEL`, `GROQ_VISION_MODEL`, `GROQ_SPEECH_MODEL` | No | see above | Model selection |
 | `RATE_LIMITS_ENABLED` | No | `true` | Per-user and per-IP rate limits |

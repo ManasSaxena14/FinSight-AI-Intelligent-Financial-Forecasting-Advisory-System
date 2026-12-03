@@ -39,16 +39,11 @@ class Settings(BaseSettings):
     GROQ_SPEECH_MODEL: str = "whisper-large-v3-turbo"  # voice input
     DIGEST_CRON_SECRET: str | None = None     # enables POST /api/ai/digests/run for an external scheduler
     RATE_LIMITS_ENABLED: bool = True
+    # Browser origins allowed to call the API. Local development only by default: a deployed
+    # backend must be given its frontend address(es) in ALLOWED_ORIGINS.
     ALLOWED_ORIGINS: List[str] = [
-        "https://finsight-ai.vercel.app",
-        "https://finsight-ai-frontend.vercel.app",
-        "https://finsight-ai-intelligent-financial.vercel.app",
-        "https://fin-sight-ai-intelligent-financial.vercel.app",
-        "https://fin-sight-ai-intelligent-financial-forecasting-advis-5gig1yvfz.vercel.app",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000"
     ]
 
     def validate_startup(self) -> None:
@@ -65,8 +60,8 @@ class Settings(BaseSettings):
             problems.append("JWT_SECRET_KEY must be at least 32 characters.")
         if not self.GROQ_API_KEY:
             problems.append("GROQ_API_KEY is required in production.")
-        if not self.ALLOWED_ORIGINS:
-            problems.append("ALLOWED_ORIGINS must include deployed frontend origin(s).")
+        if not any(origin.startswith("https://") for origin in self.ALLOWED_ORIGINS):
+            problems.append("ALLOWED_ORIGINS must include the deployed frontend's https:// origin.")
         if any("*" in origin for origin in self.ALLOWED_ORIGINS):
             problems.append("Wildcard origins are not allowed in production.")
 
