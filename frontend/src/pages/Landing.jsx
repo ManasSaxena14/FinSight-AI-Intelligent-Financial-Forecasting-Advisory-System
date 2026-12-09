@@ -153,7 +153,7 @@ export default function Landing() {
       <header className={cn('fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300', scrolled ? 'border-line bg-ground/85 backdrop-blur-xl' : 'border-transparent')}>
         <span ref={barRef} aria-hidden="true" className="absolute inset-x-0 bottom-[-1px] h-0.5 origin-left scale-x-0 bg-brand-400" />
         <nav aria-label="Main" className={cn(WRAP, 'flex h-[72px] items-center gap-8')}>
-          <Link to="/welcome" aria-label="FinSight AI home"><Logo size={34} /></Link>
+          <Link to="/welcome" aria-label="FinSight AI home"><Logo size={42} /></Link>
           <ul className="ml-auto hidden items-center gap-1 lg:flex">
             {NAV.map(([label, href]) => (
               <li key={href}><a href={href} className="press rounded-ctl px-3 py-2.5 text-[15px] text-fg-muted hover:bg-sunk-2 hover:text-fg">{label}</a></li>
@@ -280,7 +280,7 @@ export default function Landing() {
         </div>
         <div className="border-t border-line">
           <div className={cn(WRAP, 'flex flex-col gap-4 py-7 text-sm text-fg-muted sm:flex-row sm:items-center sm:justify-between')}>
-            <Logo size={28} />
+            <Logo size={34} />
             <p>Educational tool. Not investment, tax or legal advice.</p>
             <p>© {new Date().getFullYear()} FinSight AI</p>
           </div>

@@ -119,7 +119,7 @@ function WaitingScreen({ failed, startedAt, retry }) {
   const drawn = failed ? 0.12 : Math.min(0.96, 0.06 + seconds / 66);
   return (
     <div className="flex min-h-dvh flex-col bg-ground px-6 py-8 sm:px-12">
-      <Link to="/welcome" aria-label="FinSight AI home" className="w-fit"><Logo size={34} /></Link>
+      <Link to="/welcome" aria-label="FinSight AI home" className="w-fit"><Logo size={44} /></Link>
       <div className="mx-auto grid w-full max-w-4xl flex-1 items-center gap-10 py-10 md:grid-cols-[1fr_1.1fr] md:gap-16">
         <Kolam cols={6} rows={5} progress={drawn} draw duration={1100} lit={Math.round(drawn * 30)} stroke={2.8} className="mx-auto w-full max-w-[340px] text-link drop-shadow-[0_0_14px_rgb(95_207_168/0.45)]" />
         <div role="status" aria-live="polite">

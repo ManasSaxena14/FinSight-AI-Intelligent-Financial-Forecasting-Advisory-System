@@ -48,7 +48,7 @@ export default function AuthShell({ title, subtitle, children, footer, leaving =
     <div className="grid min-h-dvh bg-ground lg:grid-cols-[1.15fr_1fr]">
       <section className="on-deep relative hidden flex-col justify-between overflow-hidden bg-ground p-12 lg:flex xl:p-16"
         style={{ backgroundImage: 'radial-gradient(60% 55% at 50% 34%, var(--glow-rani), transparent 70%), radial-gradient(50% 40% at 0% 100%, var(--glow-kesar), transparent 70%)' }}>
-        <Link to="/welcome" aria-label="FinSight AI home" className="relative z-10 w-fit"><Logo size={38} /></Link>
+        <Link to="/welcome" aria-label="FinSight AI home" className="relative z-10 w-fit"><Logo size={44} /></Link>
         <Suspense fallback={null}>
           <KolamScene cols={6} rows={5} progress={progress} lit={Math.round(progress * 30)} energy={leaving ? 1.4 : 0.3 + filled * 0.6} leaving={leaving} spin={0.22} lean={-0.4}
             className="absolute inset-x-0 top-16 h-[62%]" />
@@ -68,7 +68,7 @@ export default function AuthShell({ title, subtitle, children, footer, leaving =
         </Link>
         <div className="page-in relative z-10 mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-10">
           <div className="mb-8 flex items-center justify-between lg:hidden">
-            <Logo size={38} />
+            <Logo size={44} />
             <Kolam cols={4} rows={3} progress={progress} draw lit={Math.round(progress * 12)} stroke={4} dot={4} className="w-20 text-link" />
           </div>
           <div ref={cardRef}>

@@ -105,7 +105,7 @@ function SidebarContent({ onNavigate }) {
   return (
     <div className="flex h-full flex-col">
       <Link to="/" onClick={onNavigate} className="mx-3 mb-6 mt-5 w-fit rounded-ctl px-2 py-1.5" aria-label="FinSight AI overview">
-        <Logo size={38} tagline />
+        <Logo size={44} tagline />
       </Link>
       <div className="flex-1 overflow-y-auto px-3">
         <NavItems onNavigate={onNavigate} />
