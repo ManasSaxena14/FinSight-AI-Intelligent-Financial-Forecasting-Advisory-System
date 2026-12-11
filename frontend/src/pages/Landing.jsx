@@ -201,7 +201,7 @@ export default function Landing() {
           <div className="marquee">
             {[...TICKER, ...TICKER].map(([t, c], i) => (
               <span key={i} className="mr-10 flex items-center gap-3 whitespace-nowrap text-[17px] text-fg-muted">
-                {t}<span className="rounded-full px-2.5 py-0.5 text-sm font-medium text-white" style={{ background: CATEGORY_COLORS[c] }}>{c}</span>
+                {t}<span className="rounded-full px-2.5 py-0.5 text-sm font-medium text-white" style={{ background: `color-mix(in srgb, ${CATEGORY_COLORS[c]} 78%, black)` }}>{c}</span>
               </span>
             ))}
           </div>

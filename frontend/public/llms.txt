@@ -1,0 +1,15 @@
+# FinSight AI
+
+> Personal-finance forecasting and advisory app for India. It reads the transactions a person logs (in rupees, by month), forecasts next month's spending per category with an 80% range, flags spending that is unusual for that person, and answers questions through an advisor that quotes numbers only from its own forecasting and risk models.
+
+The public page is the welcome page. Everything else needs an account, and nothing is saved without the user's confirmation.
+
+## Pages
+
+- [Welcome](https://finsight-ai-intelligent-financial.vercel.app/welcome): what the product does, with sample data
+- [Sign up](https://finsight-ai-intelligent-financial.vercel.app/register): create a free account
+- [Sign in](https://finsight-ai-intelligent-financial.vercel.app/login): open an existing account
+
+## Source
+
+- [Source code and documentation](https://github.com/ManasSaxena14/FinSight-AI-Intelligent-Financial-Forecasting-Advisory-System): README, architecture and deployment guide

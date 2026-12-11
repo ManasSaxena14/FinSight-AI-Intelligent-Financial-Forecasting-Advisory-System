@@ -2,9 +2,10 @@ import React, { Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import ProtectedRoute, { FullScreenLoader } from './components/ProtectedRoute';
-import Layout from './components/Layout';
 import { RequireBackend } from './components/BackendGate';
 
+// The signed-in shell (navigation, chatbot, charts) loads only once a signed-in page opens.
+const Layout = React.lazy(() => import('./components/Layout'));
 const Landing = React.lazy(() => import('./pages/Landing'));
 const Login = React.lazy(() => import('./pages/Login'));
 const Register = React.lazy(() => import('./pages/Register'));
