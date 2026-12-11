@@ -412,7 +412,7 @@ backward compatibility.
 │   ├── requirements.txt        Pinned runtime dependencies
 │   ├── requirements-dev.txt    Test dependencies
 │   ├── requirements-rag.txt    Optional embedding search
-│   ├── Dockerfile, gunicorn.conf.py, .env.example
+│   ├── gunicorn.conf.py, .env.example
 ├── .github/workflows/ci.yml
 ├── render.yaml
 ├── DEPLOYMENT.md
@@ -425,7 +425,7 @@ backward compatibility.
 
 ### Prerequisites
 
-- Python 3.14 (see `.python-version`)
+- Python 3.14 (see `backend/.python-version`)
 - Node.js 22
 - MongoDB (Atlas or a local instance)
 - A Groq API key (the application runs without one, using rule-based fallbacks)
@@ -507,7 +507,7 @@ build on every push and pull request.
 ## Deployment
 
 The recommended setup is MongoDB Atlas, the backend on Render using the `render.yaml` blueprint, and the
-frontend on Vercel. A Dockerfile is provided for other hosts. [DEPLOYMENT.md](DEPLOYMENT.md) covers:
+frontend on Vercel. [DEPLOYMENT.md](DEPLOYMENT.md) covers:
 - environment variables
 - the one-time migration of legacy records (take a database backup first)
 - memory guidance for embedding search
