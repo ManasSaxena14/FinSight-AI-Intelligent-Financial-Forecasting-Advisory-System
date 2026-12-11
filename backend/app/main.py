@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from contextlib import asynccontextmanager
+import asyncio
 import logging
 
 from app.config import settings
@@ -27,22 +28,39 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # MongoDB connection lifespan
 # ---------------------------------------------------------------------------
+def _warm_models() -> None:
+    """Build the peer model and the RAG index (CPU work, run off the event loop)."""
+    load_population_model()
+    get_knowledge_base()
+    registry.build()  # log what's running
+
+
+async def _warm_up() -> None:
+    """Startup work that requests don't need to wait for. Each piece also builds on first use."""
+    try:
+        await asyncio.to_thread(_warm_models)
+    except Exception:
+        logger.exception("Model warm-up failed; it will be retried on first use")
+    if DatabaseManager.db is None:
+        return
+    try:
+        await ensure_indexes(DatabaseManager.db)
+        await migrate_legacy_records(DatabaseManager.db)
+    except Exception:
+        logger.exception("Index setup or legacy migration failed")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """
-    Connect to MongoDB at startup. If that fails and DEBUG is True, the API still
-    binds so the Vite proxy gets a live server (avoids opaque 502 when only DB is down).
-    Production (DEBUG=False) fails fast so bad deploys are obvious.
+    Start answering as soon as MongoDB replies; models, indexes and the legacy migration
+    finish in the background so a sleeping free-tier server wakes quickly.
+    If the database is unreachable and DEBUG is True, the API still binds so the Vite proxy
+    gets a live server. Production (DEBUG=False) fails fast so bad deploys are obvious.
     """
     settings.validate_startup()
-    # Build the peer model once per process (fits the IsolationForest here, not per request).
-    load_population_model()
-    get_knowledge_base()  # index the RAG corpus once per process
-    registry.build()      # log what's running
     try:
         await DatabaseManager.connect_to_database()
-        await ensure_indexes(DatabaseManager.db)
-        await migrate_legacy_records(DatabaseManager.db)
     except Exception:
         logger.exception("MongoDB connection failed at startup")
         if not settings.DEBUG:
@@ -51,7 +69,9 @@ async def lifespan(app: FastAPI):
             "DEBUG=True: starting API without MongoDB. Fix backend/.env (MONGODB_URI) or start "
             "mongod; DB routes will 500 until the database is reachable."
         )
+    warm_up = asyncio.create_task(_warm_up())
     yield
+    warm_up.cancel()
     await DatabaseManager.close_database_connection()
 
 # ---------------------------------------------------------------------------
@@ -116,9 +136,9 @@ def health_check():
     }
 
 
-@app.get("/api/health")
+@app.api_route("/api/health", methods=["GET", "HEAD"])
 async def api_health():
-    """Liveness + MongoDB readiness (use this when debugging 502 from the dev proxy)."""
+    """Liveness + MongoDB readiness. HEAD is accepted because uptime monitors often send it."""
     if DatabaseManager.db is None:
         try:
             await DatabaseManager.connect_to_database()

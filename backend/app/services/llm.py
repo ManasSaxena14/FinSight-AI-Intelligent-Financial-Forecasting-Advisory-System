@@ -11,10 +11,12 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import AsyncIterator
-
-from groq import AsyncGroq
+from typing import TYPE_CHECKING
 
 from app.config import settings
+
+if TYPE_CHECKING:
+    from groq import AsyncGroq
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +47,8 @@ def get_client() -> AsyncGroq | None:
     if _client is None:
         api_key = settings.GROQ_API_KEY or os.getenv("GROQ_API_KEY")
         if api_key:
+            from groq import AsyncGroq  # loaded on first use to keep startup quick
+
             _client = AsyncGroq(api_key=api_key)
     return _client
 

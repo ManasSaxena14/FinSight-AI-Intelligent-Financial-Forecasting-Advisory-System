@@ -16,11 +16,14 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
-import pandas as pd
-from sklearn.ensemble import IsolationForest
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 from app.ml.common import EXPENSE_COLS, clean_expenses
 
@@ -44,6 +47,10 @@ class BracketStats:
 
 class PopulationModel:
     def __init__(self, df: pd.DataFrame):
+        # pandas and scikit-learn take seconds to import, so they load here rather than at startup.
+        import pandas as pd
+        from sklearn.ensemble import IsolationForest
+
         df = df.copy()
         for col in ["Income", *EXPENSE_COLS]:
             df[col] = pd.to_numeric(df[col], errors="coerce")
@@ -129,15 +136,20 @@ class PopulationModel:
 
 # ── Process-wide singleton ─────────────────────────────────────────────────
 _population: PopulationModel | None = None
+_population_lock = threading.Lock()
 
 
 def load_population_model(csv_path: str = DATA_CSV) -> PopulationModel:
     """Build the population model once; later calls return the cached instance."""
     global _population
     if _population is None:
-        logger.info("Building population model from %s", csv_path)
-        _population = PopulationModel(pd.read_csv(csv_path))
-        logger.info("Population model ready (%d reference rows)", _population.size)
+        with _population_lock:  # startup warm-up and a first request may race
+            if _population is None:
+                import pandas as pd
+
+                logger.info("Building population model from %s", csv_path)
+                _population = PopulationModel(pd.read_csv(csv_path))
+                logger.info("Population model ready (%d reference rows)", _population.size)
     return _population
 
 

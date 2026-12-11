@@ -45,10 +45,6 @@ class DatabaseManager:
             await cls.client.admin.command("ping")
 
             logger.info("Successfully connected to MongoDB! Database: %s", settings.DATABASE_NAME)
-
-            # Ensure unique index on email for the users collection
-            await cls.db["users"].create_index("email", unique=True)
-            logger.info("Ensured unique index on users.email")
         except Exception as e:
             logger.error("Failed to connect to MongoDB: %s", e)
             if cls.client:

@@ -8,7 +8,8 @@ services:
     rootDir: backend
     plan: free
     region: singapore
-    buildCommand: pip install -r requirements.txt
+    # Compiling the app at build time saves that work on every wake-up.
+    buildCommand: pip install -r requirements.txt && python -m compileall -q app
     # One worker keeps memory within the free tier (each worker builds the ML/RAG indexes).
     # Long timeout so streaming advisor answers (SSE) aren't cut off.
     startCommand: gunicorn app.main:app -c gunicorn.conf.py

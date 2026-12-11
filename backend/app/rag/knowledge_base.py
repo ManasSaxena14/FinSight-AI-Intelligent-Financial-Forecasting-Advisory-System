@@ -17,6 +17,7 @@ import hashlib
 import logging
 import os
 import re
+import threading
 from dataclasses import dataclass
 
 import numpy as np
@@ -154,10 +155,13 @@ class KnowledgeBase:
 
 
 _kb: KnowledgeBase | None = None
+_kb_lock = threading.Lock()
 
 
 def get_knowledge_base() -> KnowledgeBase:
     global _kb
     if _kb is None:
-        _kb = KnowledgeBase()
+        with _kb_lock:  # startup warm-up and a first request may race
+            if _kb is None:
+                _kb = KnowledgeBase()
     return _kb

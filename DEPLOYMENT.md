@@ -28,15 +28,8 @@ service. You'll be asked for the secrets marked `sync: false`:
 startup checks (strong JWT secret, no DEBUG, no wildcard CORS, Groq key present): a misconfigured
 deploy fails fast instead of running insecurely.
 
-**Manual service instead:** root directory `backend`, build `pip install -r requirements.txt`,
-start `gunicorn app.main:app -c gunicorn.conf.py`, health check `/api/health`, env `PYTHON_VERSION=3.14.2`.
-
-**Docker (any host):**
-```bash
-docker build -t finsight-api backend
-docker run -p 8000:8000 --env-file backend/.env finsight-api
-```
-Add `--build-arg WITH_EMBEDDINGS=1` for semantic RAG search.
+**Manual service instead:** root directory `backend`, build
+`pip install -r requirements.txt && python -m compileall -q app`, start `gunicorn app.main:app -c gunicorn.conf.py`, health check `/api/health`, env `PYTHON_VERSION=3.14.2`.
 
 ### Optional settings
 | Variable | Default | Notes |
@@ -53,8 +46,16 @@ Add `--build-arg WITH_EMBEDDINGS=1` for semantic RAG search.
 `fastembed`) adds ~250 MB: use a 1 GB+ instance for it. Without it, retrieval uses BM25 with heading boosts
 and acronym expansion (hit@3 = 100% on the retrieval eval set).
 
-**Free-tier cold starts:** Render free services sleep after inactivity; the first request takes ~30–60 s.
-The frontend keeps cached sessions and retries gracefully, but a paid instance avoids this.
+**Free-tier cold starts:** Render free services sleep after 15 minutes without incoming requests; the
+first request after that takes about a minute. The frontend keeps the server awake only while someone has
+the app open (see below). Two ways to keep it on when nobody is using it:
+
+- **Paid instance (recommended):** the Starter instance never sleeps. Change `plan: free` in
+  `render.yaml` or the instance type in the Render dashboard.
+- **External uptime monitor:** point UptimeRobot or cron-job.org at `GET https://<your-api>/api/health`
+  every 10 minutes. The endpoint also answers `HEAD`, which some monitors send by default. Render's
+  acceptable use policy forbids circumventing usage limits, so confirm with Render support first. One
+  service awake all month uses about 744 of the workspace's 750 free hours.
 
 ### Weekly digests (optional)
 Digests are built on demand when a user opens the app. To pre-build them weekly, add a Render Cron Job

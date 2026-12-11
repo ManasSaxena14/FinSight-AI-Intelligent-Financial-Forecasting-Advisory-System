@@ -134,3 +134,20 @@ def test_default_origins_are_local_only():
 
     assert all(o.startswith("http://localhost") or o.startswith("http://127.0.0.1")
                for o in Settings(_env_file=None).ALLOWED_ORIGINS)
+
+
+def test_health_answers_head_requests(client, monkeypatch):
+    """Uptime monitors often send HEAD; it must not be refused with 405."""
+    from app.main import DatabaseManager
+
+    class Admin:
+        async def command(self, name):
+            return {"ok": 1}
+
+    class Client:
+        admin = Admin()
+
+    monkeypatch.setattr(DatabaseManager, "db", object())
+    monkeypatch.setattr(DatabaseManager, "client", Client())
+    assert client.head("/api/health").status_code == 200
+    assert client.get("/api/health").json() == {"status": "ok", "mongodb": "connected"}

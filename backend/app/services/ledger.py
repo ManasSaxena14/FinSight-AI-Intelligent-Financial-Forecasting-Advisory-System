@@ -142,6 +142,7 @@ async def get_history(db, user_id: str, limit: int = 24) -> list[dict]:
 # ── Indexes & legacy migration ─────────────────────────────────────────────
 
 async def ensure_indexes(db) -> None:
+    await db["users"].create_index("email", unique=True)
     await db["transactions"].create_index([("user_id", 1), ("period", 1)])
     await db["transactions"].create_index([("user_id", 1), ("date", -1)])
     await db["expenses"].create_index(
