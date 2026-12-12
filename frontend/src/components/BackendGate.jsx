@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link, Outlet } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { API_URL } from '../api/client';
 import { markBackendReady } from '../lib/backend';
 import Kolam from './Kolam';
@@ -12,6 +13,7 @@ const GIVE_UP_MS = 3 * 60 * 1000;      // free hosts can take 60-90 s to wake; s
 const FRESH_MS = 10 * 60 * 1000;       // a successful check this recent means the server is still awake
 const KEEPALIVE_MS = 9 * 60 * 1000;    // ping while the app is open so the host doesn't go back to sleep
 const STORAGE_KEY = 'finsight:backend-ok-at';
+const WAKE_TOAST = 'backend-wake';
 
 const readStamp = () => {
   try { return Number(sessionStorage.getItem(STORAGE_KEY)) || 0; } catch { return 0; }
@@ -40,6 +42,12 @@ const STEPS = [
   'Almost there',
 ];
 
+/** The pop-up shown while the API is still starting (or has stopped answering). */
+function showWaking(hasFailed) {
+  if (hasFailed) toast.error('The server isn’t responding yet. Try again in a moment.', { id: WAKE_TOAST, duration: 6000 });
+  else toast.loading('The server is starting. This can take up to a minute.', { id: WAKE_TOAST });
+}
+
 const BackendContext = createContext(null);
 
 /**
@@ -51,6 +59,8 @@ export default function BackendGate({ children }) {
   const [failed, setFailed] = useState(false);
   const [startedAt, setStartedAt] = useState(() => Date.now());
   const [attempt, setAttempt] = useState(0);
+  // Set once someone opens a screen that needs the API while it is still starting.
+  const needed = useRef(false);
 
   // Wait for the backend (or re-check quietly in the background if we think it's awake).
   useEffect(() => {
@@ -90,6 +100,24 @@ export default function BackendGate({ children }) {
     return () => clearInterval(id);
   }, [ready]);
 
+  // Pop-ups only for people who tried to use the API before it was up: one while it starts,
+  // one when it is ready. Nothing is shown if the server was already awake.
+  useEffect(() => {
+    if (!needed.current) return;
+    if (ready) {
+      toast.success('The server is ready.', { id: WAKE_TOAST, duration: 3000 });
+      needed.current = false;
+    } else {
+      showWaking(failed);
+    }
+  }, [ready, failed]);
+
+  const markNeeded = useCallback((hasFailed) => {
+    if (needed.current) return;
+    needed.current = true;
+    showWaking(hasFailed);
+  }, []);
+
   const retry = useCallback(() => {
     setFailed(false);
     setStartedAt(Date.now());
@@ -97,7 +125,7 @@ export default function BackendGate({ children }) {
   }, []);
 
   return (
-    <BackendContext.Provider value={{ ready, failed, startedAt, retry }}>
+    <BackendContext.Provider value={{ ready, failed, startedAt, retry, markNeeded }}>
       {children}
     </BackendContext.Provider>
   );
@@ -152,6 +180,9 @@ function WaitingScreen({ failed, startedAt, retry }) {
 
 /** Route wrapper: shows the waiting screen until the API answers /api/health. */
 export function RequireBackend() {
-  const { ready, ...waiting } = useContext(BackendContext);
+  const { ready, markNeeded, ...waiting } = useContext(BackendContext);
+  useEffect(() => {
+    if (!ready) markNeeded(waiting.failed);
+  }, [ready, markNeeded, waiting.failed]);
   return ready ? <Outlet /> : <WaitingScreen {...waiting} />;
 }
