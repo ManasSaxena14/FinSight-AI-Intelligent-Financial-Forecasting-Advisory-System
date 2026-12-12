@@ -46,16 +46,19 @@ deploy fails fast instead of running insecurely.
 `fastembed`) adds ~250 MB: use a 1 GB+ instance for it. Without it, retrieval uses BM25 with heading boosts
 and acronym expansion (hit@3 = 100% on the retrieval eval set).
 
-**Free-tier cold starts:** Render free services sleep after 15 minutes without incoming requests; the
-first request after that takes about a minute. The frontend keeps the server awake only while someone has
-the app open (see below). Two ways to keep it on when nobody is using it:
+**Free-tier cold starts:** Render free services sleep after 15 minutes without incoming requests, and
+nothing keeps this one awake around the clock. Instead the server is woken the moment someone opens the
+site, and kept awake only while they have it open:
 
-- **Paid instance (recommended):** the Starter instance never sleeps. Change `plan: free` in
-  `render.yaml` or the instance type in the Render dashboard.
-- **External uptime monitor:** point UptimeRobot or cron-job.org at `GET https://<your-api>/api/health`
-  every 10 minutes. The endpoint also answers `HEAD`, which some monitors send by default. Render's
-  acceptable use policy forbids circumventing usage limits, so confirm with Render support first. One
-  service awake all month uses about 744 of the workspace's 750 free hours.
+1. The first lines of `index.html` (added at build time by `wakeApiEarly` in `vite.config.js`) open a
+   connection to the API and send `GET /api/health` before the app's JavaScript has even downloaded.
+2. `BackendGate` keeps checking `/api/health` until the server answers, then pings it every 9 minutes
+   while the tab stays open.
+3. The backend answers as soon as MongoDB replies; models, indexes and the legacy migration finish in
+   the background (`app/main.py`).
+
+Render needs about 30 seconds to boot a sleeping free service before any code runs. Only a paid
+instance removes that wait.
 
 ### Weekly digests (optional)
 Digests are built on demand when a user opens the app. To pre-build them weekly, add a Render Cron Job

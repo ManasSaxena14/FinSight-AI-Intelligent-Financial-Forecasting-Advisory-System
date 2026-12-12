@@ -18,7 +18,7 @@ function wakeApiEarly(apiUrl) {
         { tag: 'link', attrs: { rel: 'preconnect', href: origin, crossorigin: '' }, injectTo: 'head-prepend' },
         {
           tag: 'script',
-          children: `fetch(${JSON.stringify(`${apiUrl.replace(/\/$/, '')}/health`)},{cache:'no-store'}).catch(function(){})`,
+          children: `fetch(${JSON.stringify(`${apiUrl.replace(/\/$/, '')}/health`)},{cache:'no-store',priority:'high'}).catch(function(){})`,
           injectTo: 'head-prepend',
         },
       ]
