@@ -165,4 +165,4 @@ def test_live_check_never_touches_the_database(client, monkeypatch):
 
     monkeypatch.setattr(DatabaseManager, "client", Client())
     assert client.head("/api/live").status_code == 200
-    assert client.get("/api/live").json() == {"status": "ok"}
+    assert client.get("/api/live").json()["status"] == "ok"

@@ -12,6 +12,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from contextlib import asynccontextmanager
 import asyncio
 import logging
+import os
 
 from app.config import settings
 from app.routes import ml, expenses, auth, premium, advisor, ai
@@ -140,8 +141,9 @@ def health_check():
 async def api_live():
     """Liveness only, for Render's health check. Render calls it every few seconds while the
     server is awake, so it must not reach MongoDB: that traffic counts against the free plan's
-    monthly data. The port only opens once MongoDB has answered at startup."""
-    return {"status": "ok"}
+    monthly data. The port only opens once MongoDB has answered at startup. `commit` is the
+    deployed commit, set by Render; the monthly redeploy job reads it."""
+    return {"status": "ok", "commit": os.getenv("RENDER_GIT_COMMIT")}
 
 
 @app.api_route("/api/health", methods=["GET", "HEAD"])
