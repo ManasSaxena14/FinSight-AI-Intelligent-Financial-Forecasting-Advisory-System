@@ -151,3 +151,18 @@ def test_health_answers_head_requests(client, monkeypatch):
     monkeypatch.setattr(DatabaseManager, "client", Client())
     assert client.head("/api/health").status_code == 200
     assert client.get("/api/health").json() == {"status": "ok", "mongodb": "connected"}
+
+
+def test_live_check_never_touches_the_database(client, monkeypatch):
+    from app.db import DatabaseManager
+
+    class Admin:
+        async def command(self, name):
+            raise AssertionError("the liveness check must not reach MongoDB")
+
+    class Client:
+        admin = Admin()
+
+    monkeypatch.setattr(DatabaseManager, "client", Client())
+    assert client.head("/api/live").status_code == 200
+    assert client.get("/api/live").json() == {"status": "ok"}

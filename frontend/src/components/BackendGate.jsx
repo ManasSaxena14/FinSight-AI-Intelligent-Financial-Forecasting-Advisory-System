@@ -11,7 +11,8 @@ const POLL_MS = 3000;
 const REQUEST_TIMEOUT_MS = 8000;
 const GIVE_UP_MS = 3 * 60 * 1000;      // free hosts can take 60-90 s to wake; stop nagging after 3 min
 const FRESH_MS = 10 * 60 * 1000;       // a successful check this recent means the server is still awake
-const KEEPALIVE_MS = 9 * 60 * 1000;    // ping while the app is open so the host doesn't go back to sleep
+const KEEPALIVE_MS = 9 * 60 * 1000;    // ping while someone uses the app so the host doesn't sleep mid-session
+const IDLE_AFTER_MS = 20 * 60 * 1000;  // no clicks, keys or scrolling for this long: let the host sleep
 const STORAGE_KEY = 'finsight:backend-ok-at';
 const WAKE_TOAST = 'backend-wake';
 
@@ -93,11 +94,30 @@ export default function BackendGate({ children }) {
     if (ready) markBackendReady();
   }, [ready]);
 
-  // Keep the host awake while someone is using the app.
+  // Keep the host awake only while someone is actually using the app. A hidden or forgotten tab
+  // lets it sleep, as an awake server spends the free plan's hours and data. Coming back to the
+  // tab after a while pings at once, which wakes the server if it fell asleep.
   useEffect(() => {
     if (!ready) return undefined;
-    const id = setInterval(async () => { if (await pingBackend()) writeStamp(); }, KEEPALIVE_MS);
-    return () => clearInterval(id);
+    let lastActive = Date.now();
+    const ping = async () => { if (await pingBackend()) writeStamp(); };
+    const onActivity = () => { lastActive = Date.now(); };
+    const onVisible = () => {
+      if (document.hidden) return;
+      onActivity();
+      if (Date.now() - readStamp() > KEEPALIVE_MS) ping();
+    };
+    const events = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    events.forEach((name) => window.addEventListener(name, onActivity, { passive: true }));
+    document.addEventListener('visibilitychange', onVisible);
+    const id = setInterval(() => {
+      if (!document.hidden && Date.now() - lastActive < IDLE_AFTER_MS) ping();
+    }, KEEPALIVE_MS);
+    return () => {
+      clearInterval(id);
+      events.forEach((name) => window.removeEventListener(name, onActivity));
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [ready]);
 
   // Pop-ups only for people who tried to use the API before it was up: one while it starts,

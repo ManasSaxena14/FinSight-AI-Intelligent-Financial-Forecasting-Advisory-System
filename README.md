@@ -344,7 +344,7 @@ is available at `/docs` when the backend is running.
 
 | Area | Method and path | Description |
 |---|---|---|
-| Health | `GET /`, `GET /api/health` | Liveness and database readiness |
+| Health | `GET /`, `GET /api/live`, `GET /api/health` | Liveness (no database; Render's health check) and database readiness |
 | Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` | Account management |
 | Monthly records | `POST /api/expenses/add`, `GET /api/expenses/get` | Monthly totals and records |
 | Transactions | `POST /api/transactions`, `POST /api/transactions/batch`, `GET /api/transactions`, `DELETE /api/transactions/{id}` | Ledger entries; batch confirm for AI and import proposals |

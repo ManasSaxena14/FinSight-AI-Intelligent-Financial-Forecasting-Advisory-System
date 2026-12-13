@@ -136,6 +136,14 @@ def health_check():
     }
 
 
+@app.api_route("/api/live", methods=["GET", "HEAD"])
+async def api_live():
+    """Liveness only, for Render's health check. Render calls it every few seconds while the
+    server is awake, so it must not reach MongoDB: that traffic counts against the free plan's
+    monthly data. The port only opens once MongoDB has answered at startup."""
+    return {"status": "ok"}
+
+
 @app.api_route("/api/health", methods=["GET", "HEAD"])
 async def api_health():
     """Liveness + MongoDB readiness. HEAD is accepted because uptime monitors often send it."""

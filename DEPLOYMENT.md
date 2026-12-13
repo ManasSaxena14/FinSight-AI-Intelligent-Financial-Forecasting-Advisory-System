@@ -29,7 +29,7 @@ startup checks (strong JWT secret, no DEBUG, no wildcard CORS, Groq key present)
 deploy fails fast instead of running insecurely.
 
 **Manual service instead:** root directory `backend`, build
-`pip install -r requirements.txt && python -m compileall -q app`, start `gunicorn app.main:app -c gunicorn.conf.py`, health check `/api/health`, env `PYTHON_VERSION=3.14.2`.
+`pip install -r requirements.txt && python -m compileall -q app`, start `gunicorn app.main:app -c gunicorn.conf.py`, health check `/api/live`, env `PYTHON_VERSION=3.14.2`.
 
 ### Optional settings
 | Variable | Default | Notes |
@@ -53,7 +53,8 @@ site, and kept awake only while they have it open:
 1. The first lines of `index.html` (added at build time by `wakeApiEarly` in `vite.config.js`) open a
    connection to the API and send `GET /api/health` before the app's JavaScript has even downloaded.
 2. `BackendGate` keeps checking `/api/health` until the server answers, then pings it every 9 minutes
-   while the tab stays open.
+   while someone is using the app: the tab is visible and they clicked, typed or scrolled in the last
+   20 minutes. A hidden or forgotten tab lets the server sleep; coming back to it pings at once.
 3. The backend answers as soon as MongoDB replies; models, indexes and the legacy migration finish in
    the background (`app/main.py`).
 
@@ -75,11 +76,13 @@ Nothing that uses the API opens against a sleeping or half-started server. This 
   it directly. Sign in, sign up and every signed-in screen wait until `GET /api/health` returns 200
   (server up *and* MongoDB connected), showing a "Starting FinSight AI" screen with a timer, then
   continue on their own. The check starts as soon as the site opens, so it also wakes the server while
-  a visitor reads the welcome page. A recent successful check (10 minutes) skips the wait. While the
-  app is open it pings every 9 minutes so Render's free tier does not fall asleep mid-session. After
+  a visitor reads the welcome page. A recent successful check (10 minutes) skips the wait. While
+  someone is using the app it pings every 9 minutes so Render's free tier does not fall asleep
+  mid-session; an idle or hidden tab sends nothing. After
   3 minutes without a response it offers "Try again".
-- **On Render:** `healthCheckPath: /api/health` makes Render route traffic only to an instance whose
-  database connection is healthy. Production startup also fails fast on bad configuration.
+- **On Render:** `healthCheckPath: /api/live` answers without touching MongoDB, because Render calls
+  it every few seconds and that traffic counts against the free plan's data. The port only opens once
+  MongoDB has answered at startup, so Render still routes only to an instance with a database. Production startup also fails fast on bad configuration.
 - **Locally:** run `./scripts/dev.sh`. It starts the backend, waits until `/api/health` is healthy
   (up to 90 s, `BACKEND_TIMEOUT` to change), and only then starts the frontend.
 
