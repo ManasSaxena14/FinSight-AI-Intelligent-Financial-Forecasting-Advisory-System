@@ -32,11 +32,6 @@ export function inrCompact(value) {
   return `${sign}₹${Math.round(abs)}`;
 }
 
-export function pct(value, digits = 0) {
-  const n = Number(value) || 0;
-  return `${n.toFixed(digits)}%`;
-}
-
 export function periodLabel(period, { short = false } = {}) {
   if (!period) return '';
   const [y, m] = period.split('-').map(Number);

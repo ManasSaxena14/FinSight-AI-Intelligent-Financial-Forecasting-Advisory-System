@@ -7,12 +7,12 @@ import pytest
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from fastapi.testclient import TestClient  # noqa: E402
+from fastapi.testclient import TestClient
 
-from app.main import app  # noqa: E402
-from app.services import llm  # noqa: E402
-from app.services.auth import get_current_user  # noqa: E402
-from tests.fakedb import FakeDB  # noqa: E402
+from app.main import app
+from app.services import llm
+from app.services.auth import get_current_user
+from tests.fakedb import FakeDB
 
 TEST_USER = {"id": "user-1", "name": "Test", "email": "test@example.com"}
 
