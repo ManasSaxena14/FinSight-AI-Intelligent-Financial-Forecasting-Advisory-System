@@ -115,6 +115,14 @@ def test_goal_planner_probabilities_are_sensible():
     assert easy["fan"][-1]["p50"] >= 60000 - 1
 
 
+def test_goal_planner_80pct_amount_never_exceeds_a_sure_plan():
+    # With ample savings the required amount already succeeds, so the 80% figure must not ask for more.
+    start = date(2026, 12, 23)
+    plan = plan_goal(200000, 0, "2027-12-01", monthly_savings_mean=50616, monthly_savings_std=9187, today=start)
+    assert plan["probability"] == 1.0
+    assert plan["needed_for_80pct"] <= round(plan["required_monthly"], -1)
+
+
 def test_explain_change_attributes_score():
     prev = {"period": "2026-08", "income": 70000, "expenses": dict(MONTHLY)}
     cur = {"period": "2026-09", "income": 70000, "expenses": dict(MONTHLY, Shopping=20000)}

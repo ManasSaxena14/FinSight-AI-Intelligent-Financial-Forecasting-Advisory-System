@@ -18,6 +18,9 @@ from app.ml.common import today as today_ist
 
 DAYS_PER_MONTH = 30.44
 SIMULATIONS = 4000
+# A path within a rupee of the target counts as reaching it, so float rounding in the
+# contribution grid (0.5 + 5 * 0.1 is just under 1.0) cannot reject the exact required amount.
+TOLERANCE = 1.0
 
 
 def months_left(days: int) -> int:
@@ -71,20 +74,21 @@ def plan_goal(
     rng = np.random.default_rng(seed)
 
     paths = _simulate(remaining, months, monthly_savings_mean, monthly_savings_std, planned, rng)
-    probability = float(np.mean(paths[:, -1] >= remaining))
+    reached = remaining - TOLERANCE
+    probability = float(np.mean(paths[:, -1] >= reached))
 
     # Smallest contribution (on a grid) that gives an 80% chance.
     needed_for_80 = None
     for multiple in np.linspace(0.5, 4.0, 36):
         candidate = required * multiple
         p = float(np.mean(_simulate(remaining, months, monthly_savings_mean, monthly_savings_std, candidate,
-                                    np.random.default_rng(seed))[:, -1] >= remaining))
+                                    np.random.default_rng(seed))[:, -1] >= reached))
         if p >= 0.8:
             needed_for_80 = round(candidate, -1)
             break
 
-    reached_month = np.argmax(paths >= remaining, axis=1).astype(float)
-    reached_month[paths[:, -1] < remaining] = np.nan
+    reached_month = np.argmax(paths >= reached, axis=1).astype(float)
+    reached_month[paths[:, -1] < reached] = np.nan
     median_month = None if np.all(np.isnan(reached_month)) else int(np.nanmedian(reached_month)) + 1
 
     fan = [

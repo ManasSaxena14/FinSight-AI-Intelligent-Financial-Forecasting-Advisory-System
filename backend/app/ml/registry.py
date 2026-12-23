@@ -24,7 +24,7 @@ COMPONENTS = {
     "overspend_risk": {"version": "1.0", "method": "P(spending > income) from the forecast's normal distribution."},
     "anomalies": {"version": "1.1", "method": "Robust z-score (median/MAD) on income-normalised spend vs. the user's "
                   "own 3+ earlier months; peer percentile + IsolationForest mix score for cold start."},
-    "goal_planner": {"version": "1.2", "method": "Monte Carlo (4,000 paths) with catch-up contributions, month-by-month "
+    "goal_planner": {"version": "1.3", "method": "Monte Carlo (4,000 paths) with catch-up contributions, month-by-month "
                      "forecast savings, earlier-deadline goals reserved first."},
     "budgets": {"version": "1.1", "method": "Forecast capped at the usual (median) level, discretionary cuts first, "
                 "benchmark floors; pace checks skip lump-sum categories."},
